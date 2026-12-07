@@ -1353,6 +1353,7 @@
           <div class="card" style="padding:var(--space-4);margin:var(--space-3) 0;">
             <strong>Ricavo totale</strong> (gli ordini a prezzo pieno)<br>− <strong>Sconti riservati</strong><br>= <strong>Ricavo netto</strong><br>− <strong>Costi materiali + altri</strong><br>= <strong>quello che resta all'evento</strong>
           </div>
+          <p><strong>Dettaglio venduti.</strong> Sotto la tabella ogni articolo venduto è una scheda: toccala e vedi i pezzi <strong>per taglia</strong> (o colore) con ogni singola vendita o ordine (data, banco o cliente, codice, pezzi, importo). Se una vendita è sbagliata, <em>Annulla 1</em> toglie un pezzo di quella taglia: il pezzo torna a magazzino e l'incasso scende del suo prezzo; se era l'ultimo pezzo della vendita, la vendita si annulla del tutto. Se la vendita aveva uno sconto riservato, lo sconto scende in proporzione (l'incasso perde solo la parte di quel pezzo).</p>
           <p>Con <em>Tutti gli eventi</em> gli altri costi sono la somma di tutti e non si modificano: per cambiarli scegli un evento nel menu in alto.</p>
 
           <h4>Versione inglese dei testi</h4>
@@ -1628,6 +1629,28 @@
             </sc-for>
           </tbody>
         </table>
+        <h4 class="no-print-on-order" style="margin-top:var(--space-5);">Dettaglio venduti <small class="text-muted" style="font-weight:400;">per taglia · tocca un articolo</small></h4>
+        <p class="no-print-on-order text-muted" style="margin-top:-6px;font-size:13px;">Ogni riga è una vendita o un ordine dell'evento scelto in cima. <em>Annulla 1</em> toglie un pezzo di quella taglia: torna a magazzino e l'incasso scende della sua parte (uno sconto riservato scende in proporzione); se era l'ultimo pezzo la vendita si annulla.</p>
+        <sc-for list="{{ soldGroups }}" as="sg" hint-placeholder-count="3">
+          <div class="card no-print-on-order" style="margin-bottom:var(--space-2);">
+            <button type="button" aria-expanded="{{ sg.open }}" onClick="{{ sg.toggle }}" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span class="card-title" style="margin:0;">{{ sg.name }}</span><span class="text-muted" style="font-size:12px;white-space:nowrap;">{{ sg.summary }} {{ sg.arrow }}</span></button>
+            <sc-if value="{{ sg.open }}" hint-placeholder-val="{{ false }}">
+              <sc-for list="{{ sg.sizes }}" as="sz" hint-placeholder-count="3">
+                <div style="margin-top:var(--space-3);">
+                  <strong style="font-size:14px;">{{ sz.label }}</strong>
+                  <sc-for list="{{ sz.sales }}" as="sl" hint-placeholder-count="2">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--color-divider);font-size:13px;">
+                      <span>{{ sl.text }}</span>
+                      <sc-if value="{{ sl.canUndo }}" hint-placeholder-val="{{ true }}">
+                        <button type="button" class="btn btn-ghost" style="white-space:nowrap;" onClick="{{ sl.undo }}">Annulla 1</button>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </sc-if>
+          </div>
+        </sc-for>
         <div class="no-print-on-order field" style="max-width:280px;margin-top:var(--space-3);">
           <label for="extracost">Altri costi (stampa, spedizioni…)</label>
           <input id="extracost" class="input" type="number" min="0" step="1" value="{{ extraCost }}" disabled="{{ extraCostLocked }}" onChange="{{ onExtraCost }}">
@@ -1828,6 +1851,7 @@ class Component extends DCLogic {
     labelCfg: (() => { const d = { format: 'l7159', dx: 0, dy: 0, startAt: 1 };
       try { const v = JSON.parse(localStorage.getItem('sunnycreations_label_cfg') || '{}'); return { ...d, format: v.format || d.format, dx: Number(v.dx) || 0, dy: Number(v.dy) || 0 }; } catch (e) { return d; } })(),
     produceProductQuery: '', produceBlankQuery: '',   // ricerca nei menu di «Produci»
+    soldOpen: {},        // schede aperte nel dettaglio venduti di Contabilità (id articolo: true)
     openGroups: {},      // schede aperte nel Magazzino: { 'b::nome vergine' | 'p::id articolo': true } — chiuse di base
     bulkStock: {},      // quantità da applicare a tutte le varianti di un prodotto      // { 'id::size': '3' } — contenuto dei campi "+"
     adminEmail: '',
@@ -4129,6 +4153,26 @@ class Component extends DCLogic {
     return n;
   }
 
+  // Contabilità: venduti di un articolo divisi per taglia, con le singole vendite (per annullarne un pezzo).
+  soldDetail(p) {
+    const bySize = {};
+    this.activeOrders().forEach(o => o.items.forEach(it => {
+      if (!(it.id ? it.id === p.id : it.name === p.name)) return;
+      const z = it.size || '', g = bySize[z] || (bySize[z] = { size: z, label: it.sizeLabel || z, qty: 0, revenue: 0, sales: [] });
+      g.qty += it.qty; g.revenue += Number(it.lineTotal) || 0;
+      g.sales.push({ order: o, item: it });
+    }));
+    return Object.values(bySize);
+  }
+  async removeSoldPiece(code, id, size, label) {
+    if (!window.confirm(`Annullare 1 pezzo di ${label} nella vendita ${code}?\n\nIl pezzo torna a magazzino e l'incasso scende della sua parte. Se era l'ultimo pezzo, la vendita viene annullata.`)) return;
+    try {
+      const { error } = await window.__sb.rpc('remove_order_piece', { p_code: code, p_id: id, p_size: size || '' });
+      if (error) return this.orderSaveFailed(error);
+    } catch (e) { return this.orderSaveFailed(e); }
+    await this.loadStockFromDb();
+    await this.loadOrdersFromDb();
+  }
   productQtySold() {
     const map = {};
     this.activeOrders().forEach(o => o.items.forEach(it => { map[it.name] = (map[it.name] || 0) + it.qty; }));
@@ -5277,6 +5321,24 @@ class Component extends DCLogic {
         return o ? o.items.map(it => ({ ...it, priceLabel: this.money(it.price), lineTotalLabel: this.money(it.lineTotal) })) : [];
       })(),
 
+      soldGroups: this.getCatalog().map(p => ({ p, sizes: this.soldDetail(p) })).filter(x => x.sizes.length).map(({ p, sizes }) => {
+        const open = !!this.state.soldOpen[p.id];
+        return {
+          name: p.name, open, arrow: open ? '▾' : '▸',
+          summary: sizes.reduce((a, g) => a + g.qty, 0) + ' venduti · € ' + this.money(sizes.reduce((a, g) => a + g.revenue, 0)),
+          toggle: () => this.setState(s => ({ soldOpen: { ...s.soldOpen, [p.id]: !open } })),
+          sizes: sizes.map(g => ({
+            label: (g.label || 'Unica') + ' — ' + g.qty + ' venduti · € ' + this.money(g.revenue),
+            sales: g.sales.map(({ order: o, item: it }) => ({
+              text: new Date(o.date).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · ' +
+                (o.source === 'banco' ? 'Banco ' + (o.paymentMethod || '') : ((o.customer && o.customer.name) || 'Online') + (o.paymentStatus === 'paid' ? ' · pagato' : ' · da pagare')) +
+                ' · ' + o.code + ' · ' + it.qty + ' pz · € ' + this.money(Number(it.lineTotal) || 0),
+              canUndo: !!it.id,
+              undo: () => this.removeSoldPiece(o.code, it.id, it.size, p.name + (g.label ? ' ' + g.label : '')),
+            })),
+          })),
+        };
+      }),
       costRows: (() => {
         const sold = this.productQtySold();
         return this.getCatalog().map(p => {
