@@ -1349,7 +1349,7 @@
           <p>Quando gli articoli sono tanti, sopra l'elenco compaiono due file di schede: <strong>Collezione</strong> (WKSF 2026, Natale 2026…) e <strong>Categoria</strong> (Abbigliamento, Accessori, Idee regalo…). Si combinano: "WKSF 2026" + "Abbigliamento" mostra solo le magliette di quell'evento. Le stesse schede filtrano anche il Magazzino, e la scelta resta finché non la cambi.</p>
 
           <h4>Contabilità</h4>
-          <p>Nella scheda <em>Contabilità</em> scrivi il <strong>costo materiale per unità</strong> di ogni articolo (vale per tutti gli eventi) e gli <strong>altri costi</strong> dell'evento scelto in alto. Si salvano da soli appena esci dal campo. Il conto si legge dall'alto in basso:</p>
+          <p>Nella scheda <em>Contabilità</em> scrivi il <strong>costo materiale per unità</strong> di ogni articolo (vale per tutti gli eventi) e gli <strong>altri costi</strong> dell'evento scelto in alto. Si salvano da soli appena esci dal campo. Nella tabella, <em>Ricavo netto</em> di ogni articolo è quello che hai davvero incassato: i prezzi delle vendite di allora meno la loro parte di sconto (uno sconto su una vendita di più articoli si divide in proporzione ai prezzi). Il conto si legge dall'alto in basso:</p>
           <div class="card" style="padding:var(--space-4);margin:var(--space-3) 0;">
             <strong>Ricavo totale</strong> (gli ordini a prezzo pieno)<br>− <strong>Sconti riservati</strong><br>= <strong>Ricavo netto</strong><br>− <strong>Costi materiali + altri</strong><br>= <strong>quello che resta all'evento</strong>
           </div>
@@ -1616,7 +1616,7 @@
         <h3 class="no-print-on-order" style="margin-top:var(--space-6);">Contabilità — solo per te</h3>
         <p class="no-print-on-order text-muted" style="margin-top:-6px;">Imposta il costo materiale per unità di ogni articolo (vale per tutti gli eventi) e gli altri costi dell'evento scelto in cima: si salvano da soli appena esci dal campo, e servono a calcolare quanto resta all'evento.</p>
         <table class="table no-print-on-order">
-          <thead><tr><th>Articolo</th><th>Venduti</th><th>Ricavo</th><th>Costo materiale/unità</th><th>Costo totale</th></tr></thead>
+          <thead><tr><th>Articolo</th><th>Venduti</th><th>Ricavo netto</th><th>Costo materiale/unità</th><th>Costo totale</th></tr></thead>
           <tbody>
             <sc-for list="{{ costRows }}" as="row" hint-placeholder-count="4">
               <tr>
@@ -4154,12 +4154,15 @@ class Component extends DCLogic {
   }
 
   // Contabilità: venduti di un articolo divisi per taglia, con le singole vendite (per annullarne un pezzo).
+  // Ricavo di una riga d'ordine al netto della sua parte di sconto riservato (diviso in proporzione sulle righe).
+  lineGross(it) { return Number(it.lineTotal) || (Number(it.price) || 0) * (Number(it.qty) || 0); }
+  lineNet(o, it) { return o.total > 0 ? Math.round(this.lineGross(it) * this.netTotal(o) / o.total * 100) / 100 : 0; }
   soldDetail(p) {
     const bySize = {};
     this.activeOrders().forEach(o => o.items.forEach(it => {
       if (!(it.id ? it.id === p.id : it.name === p.name)) return;
       const z = it.size || '', g = bySize[z] || (bySize[z] = { size: z, label: it.sizeLabel || z, qty: 0, revenue: 0, sales: [] });
-      g.qty += it.qty; g.revenue += Number(it.lineTotal) || 0;
+      g.qty += it.qty; g.revenue += this.lineNet(o, it);
       g.sales.push({ order: o, item: it });
     }));
     return Object.values(bySize);
@@ -5332,7 +5335,8 @@ class Component extends DCLogic {
             sales: g.sales.map(({ order: o, item: it }) => ({
               text: new Date(o.date).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · ' +
                 (o.source === 'banco' ? 'Banco ' + (o.paymentMethod || '') : ((o.customer && o.customer.name) || 'Online') + (o.paymentStatus === 'paid' ? ' · pagato' : ' · da pagare')) +
-                ' · ' + o.code + ' · ' + it.qty + ' pz · € ' + this.money(Number(it.lineTotal) || 0),
+                ' · ' + o.code + ' · ' + it.qty + ' pz · € ' + this.money(this.lineNet(o, it)) +
+                (this.lineNet(o, it) < this.lineGross(it) ? ' (listino € ' + this.money(this.lineGross(it)) + ')' : ''),
               canUndo: !!it.id,
               undo: () => this.removeSoldPiece(o.code, it.id, it.size, p.name + (g.label ? ' ' + g.label : '')),
             })),
@@ -5344,10 +5348,8 @@ class Component extends DCLogic {
         return this.getCatalog().map(p => {
           const qty = sold[p.name] || 0;
           const unitCost = this.unitCostOf(p.id);
-          // A peso ogni riga ha il suo prezzo: si sommano le righe vere.
-          const revenue = p.priceUnit
-            ? this.activeOrders().reduce((s, o) => s + o.items.filter(it => it.name === p.name).reduce((a, it) => a + (Number(it.lineTotal) || 0), 0), 0)
-            : qty * this.getPrice(p.id);
+          // righe vere degli ordini (prezzo di allora), al netto della loro parte di sconto
+          const revenue = this.activeOrders().reduce((s, o) => s + o.items.filter(it => it.name === p.name).reduce((a, it) => a + this.lineNet(o, it), 0), 0);
           return {
             label: p.name,
             qty,
