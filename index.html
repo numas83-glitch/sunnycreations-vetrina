@@ -1342,7 +1342,7 @@
             <strong>Numero negativo = pezzi già ordinati da produrre.</strong> Se una taglia segna −3, tre pezzi sono stati ordinati e non ci sono ancora. Quando li fai, caricali con <em>Aggiungi</em> o con <em>Produci</em>, <strong>non riscrivere il numero</strong>: −3 + 5 pezzi fatti = 2 disponibili, e gli ordini si scalano da soli. Finché è negativo, nessuno può ordinarne altri.
           </div>
           <p>Quando arriva un ordine le quantità scendono da sole. Se due persone ordinano l'ultimo pezzo nello stesso momento, il secondo ordine viene rifiutato: non si vende due volte la stessa cosa. Se un salvataggio non riesce (connessione, sessione scaduta) compare un avviso rosso e i numeri tornano a quelli veri del server.</p>
-          <p><strong>Cercare.</strong> In cima al Magazzino il campo <em>Cerca articolo o capo vergine…</em> filtra insieme vergini e giacenze: più parole in qualsiasi ordine, maiuscole e accenti non contano. Accanto, <em>Da produrre</em> mostra solo gli articoli con numeri negativi (la lista di lavoro) ed <em>Esauriti</em> quelli a zero; <em>Azzera filtri</em> rimette tutto. Valgono insieme alle schede Collezione e Categoria.</p>
+          <p><strong>Cercare.</strong> In cima al Magazzino il campo <em>Cerca articolo o capo vergine…</em> filtra insieme vergini e giacenze: più parole in qualsiasi ordine, maiuscole e accenti non contano. Accanto, <em>Disponibili</em> mostra solo gli articoli con pezzi pronti a magazzino, con le schede già aperte (taglia e pezzi); <em>Da produrre</em> mostra solo gli articoli con numeri negativi (la lista di lavoro) ed <em>Esauriti</em> quelli a zero; <em>Azzera filtri</em> rimette tutto. Valgono insieme alle schede Collezione e Categoria.</p>
           <p><strong>Registro movimenti e Annulla.</strong> In fondo c'è il registro degli ultimi 50 movimenti: carichi, produzioni, scarti, con chi li ha fatti. Se hai sbagliato (per esempio hai prodotto sulla maglia fluo invece che sulla bianca), premi <em>Annulla</em> su quella riga: i pezzi tornano dove erano e la riga resta barrata con scritto <em>annullato</em>. Poi rifai la produzione giusta. Una produzione non si annulla se quei pezzi servono già a coprire ordini ricevuti.</p>
 
           <h4>Prodotti e Magazzino: schede per collezione e categoria</h4>
@@ -1817,7 +1817,7 @@ class Component extends DCLogic {
     blankIn: {},         // campi "Carica"/"Scarta": { 'c::nome::taglia' | 's::vergine|finito::chiave::taglia': '3' }
     blankMsg: '', blankMsgOk: true,
     newBlankName: '', newBlankSizes: '',
-    stockSearch: '', stockOnly: '*',   // ricerca e filtro del Magazzino: '*' tutti, 'owed' da produrre, 'out' esauriti
+    stockSearch: '', stockOnly: '*',   // ricerca e filtro del Magazzino: '*' tutti, 'avail' disponibili, 'owed' da produrre, 'out' esauriti
     produce: { product: '', size: '', blank: '', blankSize: '', qty: '' },
     counter: { lines: [{ product: '', size: '', qty: '1' }], incasso: '' },   // vendita al banco
     counterBusy: false, counterMsg: '', counterMsgOk: true, counterQuery: '',
@@ -3554,7 +3554,9 @@ class Component extends DCLogic {
       if (!m.error && Array.isArray(m.data)) this.setState({ moves: m.data });
     } catch (e) {}
   }
-  toggleGroup(key) { this.setState(s => ({ openGroups: { ...s.openGroups, [key]: !s.openGroups[key] } })); }
+  // Col filtro Disponibili le schede articolo partono aperte, finché non le chiudi.
+  groupOpen(key) { const v = this.state.openGroups[key]; return v === undefined ? (this.state.stockOnly === 'avail' && key.startsWith('p::')) : !!v; }
+  toggleGroup(key) { const open = this.groupOpen(key); this.setState(s => ({ openGroups: { ...s.openGroups, [key]: !open } })); }
   blankNames() { return [...new Set(this.state.blanks.map(b => b.name))]; }
   // Ricerca del Magazzino: ogni parola scritta deve comparire (maiuscole e accenti non contano).
   stockMatches(text, query = this.state.stockSearch) {
@@ -3569,7 +3571,7 @@ class Component extends DCLogic {
       if (only === '*') return true;
       if (!this.state.stock[p.id]) return false;   // senza giacenze = sempre disponibile
       const q = (p.sizes && p.sizes.length ? p.sizes : ['']).map(z => this.stockOf(p.id, z));
-      return only === 'owed' ? q.some(x => x < 0) : q.some(x => x <= 0);
+      return only === 'avail' ? q.some(x => x > 0) : only === 'owed' ? q.some(x => x < 0) : q.some(x => x <= 0);
     });
   }
   stockFilteredBlanks() {
@@ -4890,7 +4892,7 @@ class Component extends DCLogic {
       onStockSearch: (e) => this.setState({ stockSearch: e.target.value }),
       clearStockSearch: () => this.setState({ stockSearch: '', stockOnly: '*' }),
       stockFiltering: !!this.state.stockSearch || this.state.stockOnly !== '*',
-      stockOnlyTabs: [['*', 'Tutti'], ['owed', 'Da produrre'], ['out', 'Esauriti']].map(([key, label]) => ({
+      stockOnlyTabs: [['*', 'Tutti'], ['avail', 'Disponibili'], ['owed', 'Da produrre'], ['out', 'Esauriti']].map(([key, label]) => ({
         label, select: () => this.setState({ stockOnly: key }),
         style: this.state.stockOnly === key
           ? { background: 'var(--color-accent)', color: 'var(--color-bg)' }
@@ -4904,8 +4906,8 @@ class Component extends DCLogic {
         return {
           name: p.name,
           number: p.sortOrder ? p.sortOrder + '.' : '',
-          open: !!this.state.openGroups['p::' + p.id],
-          arrow: this.state.openGroups['p::' + p.id] ? '▾' : '▸',
+          open: this.groupOpen('p::' + p.id),
+          arrow: this.groupOpen('p::' + p.id) ? '▾' : '▸',
           toggle: () => this.toggleGroup('p::' + p.id),
           ...(() => {
             if (!known) return { summary: 'sempre disponibile', summaryStyle: 'color:color-mix(in srgb, var(--color-text) 55%, transparent);' };
