@@ -62,8 +62,28 @@
     @media print {
       body.printing-order .no-print-on-order { display: none !important; }
     }
+    .dash-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: var(--space-3); }
+    .dash-act { background: var(--color-accent); color: #fff; border: 2px solid var(--color-accent); border-radius: 16px; padding: 14px 12px; min-height: 84px; font: inherit; font-weight: 700; font-size: 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+    .dash-act .di { font-size: 22px; } .dash-act small { font-weight: 400; font-size: 12px; opacity: .75; }
+    .dash-act.light { background: #fff; color: var(--color-accent); }
+    .dash-card { margin-bottom: var(--space-3); padding: 12px 14px; width: 100%; text-align: left; font: inherit; color: inherit; }
+    .dash-ev { cursor: pointer; border: 1px solid var(--color-neutral-200); background: var(--color-surface, #fff); }
+    .dash-h { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-neutral-500); margin-bottom: 4px; }
+    .dash-row { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-top: 1px solid var(--color-neutral-200); padding: 9px 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+    .dash-h + .dash-row { border-top: 0; }
+    .dash-kpi { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; } .dash-kpi b { display: block; font-size: 20px; color: var(--color-accent); } .dash-kpi .kl { font-style: normal; display: block; font-size: 11px; color: var(--color-neutral-500); }
+    @media (min-width: 601px) { .dash { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); align-items: start; } .dash-acts { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); } }
+    /* Barra admin a 5 voci: in alto da 600 px in su, fissa in basso sul telefono (si decide dalla larghezza). */
+    .admin-nav { display: flex; gap: 4px; margin: var(--space-3) 0; border-bottom: 1px solid var(--color-neutral-200); }
+    .admin-nav button { flex: 1; background: none; border: 0; padding: 8px 4px; font: inherit; font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+    .admin-nav .an-ic { font-size: 20px; line-height: 1; }
+    .admin-nav .an-badge { position: absolute; top: 2px; left: 55%; background: var(--color-brand-red); color: #fff; border-radius: 99px; font-size: 10px; padding: 1px 5px; font-weight: 700; }
     /* Telefono (si decide dalla larghezza, non dal dispositivo): ogni riga diventa una scheda. */
     @media (max-width: 600px) {
+      .admin-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; background: var(--color-surface, #fff); border-top: 1px solid var(--color-neutral-200); border-bottom: 0; padding: 4px 0 env(safe-area-inset-bottom, 0px); }
+      .admin-nav button { font-size: 11px; }
+      .admin-wrap { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important; }
+      .till { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
       .grid4 { grid-template-columns: 1fr 1fr !important; }
       .hide-phone { display: none; }
       .nav { gap: 8px; }
@@ -507,7 +527,7 @@
   </sc-if>
 
   <sc-if value="{{ isAdmin }}" hint-placeholder-val="{{ false }}">
-    <div style="flex:1;max-width:900px;width:100%;margin:0 auto;padding:var(--space-6) var(--space-4) var(--space-8);box-sizing:border-box;">
+    <div class="admin-wrap" style="flex:1;max-width:900px;width:100%;margin:0 auto;padding:var(--space-6) var(--space-4) var(--space-8);box-sizing:border-box;">
       <div class="no-print-on-order" style="display:flex;justify-content:space-between;align-items:flex-end;">
         <div>
           <h6 style="color:var(--color-brand-red);">Area admin</h6>
@@ -516,24 +536,6 @@
         <button type="button" class="btn btn-ghost" onClick="{{ lockAdmin }}">Esci</button>
       </div>
 
-      <div class="no-print-on-order grid4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-3);margin:var(--space-4) 0;">
-        <div class="card" style="gap:2px;">
-          <div class="card-kicker">Ordini</div>
-          <div style="font-family:var(--font-heading);font-size:28px;line-height:1;">{{ summaryOrderCount }}</div>
-        </div>
-        <div class="card" style="gap:2px;">
-          <div class="card-kicker">Da incassare</div>
-          <div style="font-family:var(--font-heading);font-size:28px;line-height:1;">€ {{ summaryToCollect }}</div>
-        </div>
-        <div class="card" style="gap:2px;">
-          <div class="card-kicker">Incassato</div>
-          <div style="font-family:var(--font-heading);font-size:28px;line-height:1;color:var(--color-brand-green);">€ {{ summaryCollected }}</div>
-        </div>
-        <div class="card" style="gap:2px;">
-          <div class="card-kicker">Sotto scorta</div>
-          <div style="font-family:var(--font-heading);font-size:28px;line-height:1;color:var(--color-brand-red);">{{ summaryLowStock }}</div>
-        </div>
-      </div>
 
       <sc-if value="{{ hasEvents }}" hint-placeholder-val="{{ true }}">
         <div class="no-print-on-order field" style="max-width:360px;margin-bottom:var(--space-4);">
@@ -546,11 +548,63 @@
         </div>
       </sc-if>
 
-      <div class="no-print-on-order seg" style="margin-bottom:var(--space-6);">
-        <sc-for list="{{ adminTabs }}" as="tab" hint-placeholder-count="5">
-          <button type="button" class="seg-opt" style="{{ tab.style }}" onClick="{{ tab.select }}">{{ tab.label }}</button>
+      <nav class="no-print-on-order admin-nav" aria-label="Sezioni admin">
+        <sc-for list="{{ adminAreas }}" as="ar" hint-placeholder-count="5">
+          <button type="button" style="{{ ar.style }}" aria-current="{{ ar.current }}" onClick="{{ ar.select }}"><span class="an-ic" aria-hidden="true">{{ ar.icon }}</span>{{ ar.label }}<sc-if value="{{ ar.hasBadge }}" hint-placeholder-val="{{ false }}"><span class="an-badge">{{ ar.badge }}</span></sc-if></button>
         </sc-for>
-      </div>
+      </nav>
+      <sc-if value="{{ hasAreaTabs }}" hint-placeholder-val="{{ true }}">
+        <div class="no-print-on-order seg" style="margin-bottom:var(--space-6);">
+          <sc-for list="{{ areaTabs }}" as="tab" hint-placeholder-count="3">
+            <button type="button" class="seg-opt" style="{{ tab.style }}" onClick="{{ tab.select }}">{{ tab.label }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isAreaHome }}" hint-placeholder-val="{{ true }}">
+        <div class="no-print-on-order dash">
+          <div class="dash-acts">
+            <button type="button" class="dash-act" onClick="{{ dashSell }}"><span class="di" aria-hidden="true">🛒</span>Vendi al banco<small>griglia + cassa</small></button>
+            <button type="button" class="dash-act" onClick="{{ dashProduce }}"><span class="di" aria-hidden="true">🖨️</span>Produci<small>vergine → articolo</small></button>
+            <button type="button" class="dash-act light" onClick="{{ dashLoad }}"><span class="di" aria-hidden="true">📦</span>Carica pezzi<small>vergini o finiti</small></button>
+            <button type="button" class="dash-act light" onClick="{{ dashScan }}"><span class="di" aria-hidden="true">📷</span>Scansiona<small>etichetta QR</small></button>
+          </div>
+          <div class="card dash-card">
+            <div class="dash-h">Da fare</div>
+            <button type="button" class="dash-row" onClick="{{ dashGoInquiries }}">Richieste nuove<span><b style="{{ dashNewInquiriesStyle }}">{{ dashNewInquiries }}</b> ›</span></button>
+            <sc-if value="{{ dashShowEvent }}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="dash-row" onClick="{{ dashGoToPay }}">Ordini da pagare<span><b style="{{ dashToPayStyle }}">{{ dashToPay }}</b> ›</span></button>
+            </sc-if>
+            <button type="button" class="dash-row" onClick="{{ dashGoOwed }}">Pezzi da produrre per ordini<span><b style="{{ dashOwedStyle }}">{{ dashOwed }}</b> ›</span></button>
+            <sc-if value="{{ dashShowEvent }}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="dash-row" onClick="{{ dashGoReady }}">Pronti da consegnare<span><b>{{ dashReady }}</b> ›</span></button>
+            </sc-if>
+            <button type="button" class="dash-row" onClick="{{ dashGoOut }}">Articoli esauriti<span><b>{{ dashOut }}</b> ›</span></button>
+          </div>
+          <sc-if value="{{ dashShowEvent }}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="card dash-card dash-ev" onClick="{{ dashGoConti }}">
+              <div class="dash-h">{{ dashEventName }}</div>
+              <div class="dash-kpi"><div><b>€ {{ dashNet }}</b><em class="kl">ricavo netto</em></div><div><b>{{ dashSold }}</b><em class="kl">pezzi venduti</em></div><div><b>€ {{ dashCover }}</b><em class="kl">a copertura</em></div></div>
+              <div class="text-muted" style="font-size:12px;margin-top:6px;">incassato: contanti € {{ dashCash }} · elettronico € {{ dashCard }} · Conti ›</div>
+            </button>
+          </sc-if>
+          <sc-if value="{{ needEventChoice }}" hint-placeholder-val="{{ false }}">
+            <div class="card dash-card">
+              <div class="dash-h">Scegli l'evento per vedere ordini e incassi</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--space-2);">
+                <sc-for list="{{ eventPickButtons }}" as="eb" hint-placeholder-count="3">
+                  <button type="button" class="btn btn-secondary" onClick="{{ eb.select }}">{{ eb.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+          <div class="card dash-card">
+            <div class="dash-h">Magazzino · tutti gli eventi</div>
+            <button type="button" class="dash-row" onClick="{{ dashGoStock }}">Pronti<span><b style="color:var(--color-brand-green);">{{ dashReadyPieces }} pz</b> ›</span></button>
+            <button type="button" class="dash-row" onClick="{{ dashLoad }}">Capi vergini<span><b>{{ dashBlankPieces }} pz</b> ›</span></button>
+          </div>
+        </div>
+      </sc-if>
+
 
       <sc-if value="{{ isTabRichieste }}" hint-placeholder-val="{{ false }}">
         <div>
@@ -615,7 +669,7 @@
           </sc-for>
         </div>
         <p class="no-print-on-order text-muted" style="margin:-4px 0 var(--space-4);font-size:12px;">Visite: una per apertura della pagina e per sessione del browser, senza cookie né indirizzi. Il browser da cui sei entrato in admin non conta, nemmeno quando apre la vetrina.</p>
-        <p class="no-print-on-order text-muted" style="font-size:12px;margin:0 0 8px;">Le vendite in loco si fanno nella scheda <strong>Banco</strong>; qui compaiono come ordini «Banco».</p>
+        <p class="no-print-on-order text-muted" style="font-size:12px;margin:0 0 8px;">Le vendite in loco si fanno in <strong>Ordini → Banco</strong>; qui compaiono come ordini «Banco».</p>
         <h3 class="sec first no-print-on-order">Ordini</h3>
         <div class="no-print-on-order seg" style="margin-bottom:var(--space-2);">
           <sc-for list="{{ orderSources }}" as="f" hint-placeholder-count="3">
@@ -727,13 +781,13 @@
             </sc-if>
             <span class="text-muted" style="font-size:12px;">{{ stockCountLabel }}</span>
           </div>
-          <h3 class="sec no-print-on-order" style="margin-top:8px;">Scansiona <small>apri un articolo dal QR · le etichette si stampano nella scheda <strong>Etichette</strong></small></h3>
+          <h3 class="sec no-print-on-order" style="margin-top:8px;">Scansiona <small>apri un articolo dal QR · le etichette si stampano in <strong>Magazzino → Etichette</strong></small></h3>
           <div class="no-print-on-order" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
             <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:220px;" placeholder="Scansiona (lettore o 📷)" aria-label="Scansiona il codice dell'etichetta" value="{{ scanMagazzinoText }}" onChange="{{ onScanMagazzino }}">
             <button type="button" class="btn btn-secondary" aria-label="Scansiona con la fotocamera" onClick="{{ cameraMagazzino }}">📷</button>
             <span class="text-muted" style="font-size:12px;" aria-live="polite">{{ scanMagazzinoMsg }}</span>
           </div>
-          <h3 class="sec no-print-on-order">Capi vergini</h3>
+          <h3 id="vergini" class="sec no-print-on-order">Capi vergini</h3>
           <p class="no-print-on-order text-muted" style="margin-top:-6px;">Il materiale da personalizzare (es. «Maglia bianca», taglia XL). Lo stesso capo può diventare articoli diversi: con <strong>Produci</strong> i pezzi passano dai vergini all'articolo in vendita. <strong>Scarta</strong> toglie i pezzi difettosi, qui o nelle giacenze più sotto. Ogni movimento finisce nel registro in fondo.</p>
           <sc-if value="{{ blankMsg }}" hint-placeholder-val="{{ false }}">
             <div class="no-print-on-order" style="{{ blankMsgStyle }}">{{ blankMsg }}</div>
@@ -779,7 +833,7 @@
             </div>
           </sc-if>
           <sc-if value="{{ hasBlanks }}" hint-placeholder-val="{{ true }}">
-            <h3 class="sec no-print-on-order">Produci <small>dai vergini all'articolo in vendita</small></h3>
+            <h3 id="produci" class="sec no-print-on-order">Produci <small>dai vergini all'articolo in vendita</small></h3>
             <div class="card no-print-on-order" style="margin-bottom:var(--space-6);">
               <div class="text-muted" style="font-size:12px;margin-bottom:6px;">Scegli l'articolo che hai fatto, poi «dal vergine» il capo da cui è uscito: i pezzi passano dai vergini all'articolo in vendita, in un colpo solo.</div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
@@ -900,6 +954,16 @@
       <sc-if value="{{ isTabBanco }}" hint-placeholder-val="{{ false }}">
         <div class="no-print-on-order">
           <h3 class="sec first">Vendita al banco <small>tocca gli articoli venduti, poi Contanti o Elettronico</small></h3>
+          <sc-if value="{{ needEventChoice }}" hint-placeholder-val="{{ false }}">
+          <div class="card no-print-on-order" style="margin-bottom:var(--space-3);border-left:4px solid var(--color-brand-red);">
+            <div class="card-title">Per quale evento vendi? Sceglilo qui (o in cima): senza evento la vendita non parte.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--space-2);">
+              <sc-for list="{{ eventPickButtons }}" as="eb" hint-placeholder-count="3">
+                <button type="button" class="btn btn-secondary" onClick="{{ eb.select }}">{{ eb.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
           <div class="no-print-on-order" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
             <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:220px;" placeholder="Scansiona (lettore o 📷)" aria-label="Scansiona il codice dell'etichetta" value="{{ scanBancoText }}" onChange="{{ onScanBanco }}">
             <button type="button" class="btn btn-secondary" aria-label="Scansiona con la fotocamera" onClick="{{ cameraBanco }}">📷</button>
@@ -1307,11 +1371,14 @@
         <div style="max-width:720px;">
           <h3 style="margin-top:0;">Come funziona</h3>
           <p class="text-muted" style="margin-top:-6px;">Il giro completo, dall'inizio alla fine. Nessuno può ordinare da solo: ogni ordine nasce da un invito che decidi tu.</p>
+          <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-4);">
+            <strong>Home e barra delle sezioni.</strong> L'admin si apre sulla <strong>Home</strong>: quattro pulsanti grandi (<em>Vendi al banco</em>, <em>Produci</em>, <em>Carica pezzi</em>, <em>Scansiona</em>), il riquadro <em>Da fare</em> (richieste nuove, ordini da pagare — quelli già dichiarati pagati dal cliente stanno sotto <em>Dichiarati</em> —, pezzi da produrre, pronti da consegnare — filtro <em>Da consegnare</em> in Ordini —, esauriti: tocca una riga e apri la lista già filtrata), l'incasso dell'evento scelto in alto e il magazzino in breve. Se in alto c'è «Tutti gli eventi», ordini e incassi ti chiedono prima quale evento. Le sezioni sono cinque, nella barra (in basso sul telefono, in alto sul computer): <strong>Home</strong> · <strong>Ordini</strong> (Ordini, Richieste, Banco) · <strong>Magazzino</strong> (Magazzino, Etichette) · <strong>Conti</strong> (Contabilità, Produzione) · <strong>Altro</strong> (Prodotti, Impostazioni, Guida). Il pallino rosso su Ordini conta le richieste nuove; tornando in una sezione si riapre l'ultima sotto-scheda usata.
+          </div>
 
           <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-6);">
             <div style="display:flex;flex-direction:column;gap:var(--space-3);">
               <div><strong>1. Qualcuno guarda la vetrina.</strong> Su <em>vetrina.sunnycreations.it</em> vede le creazioni con foto, descrizioni e taglie. Non ci sono prezzi né pulsanti per ordinare: può solo scriverti.</div>
-              <div><strong>2. Ti manda una richiesta.</strong> Ti arriva una mail e la richiesta compare qui, nella scheda <em>Richieste</em>, col numero di quelle da leggere sulla linguetta.</div>
+              <div><strong>2. Ti manda una richiesta.</strong> Ti arriva una mail e la richiesta compare qui, in <em>Ordini → Richieste</em>, col numero di quelle da leggere sulla linguetta.</div>
               <div><strong>3. Tu decidi.</strong> Scegli l'evento a cui appartiene e premi <em>Accetta e invita</em>: parte una mail con il link per prenotare. Oppure <em>Archivia</em>, e non parte niente. Durante un evento puoi accendere l'<em>Invito automatico</em> in cima alla scheda Richieste: il link parte subito, senza aspettarti. Quando non è acceso, alla persona arriva comunque una mail che conferma che la richiesta è arrivata.</div>
               <div><strong>4. La persona prenota.</strong> Dal suo link sceglie articoli, taglie e quantità. Il link vale {{ inviteDays }} giorni ed è legato alla sua email: girato a un altro non funziona.</div>
               <div><strong>5. Riceve il preventivo</strong> con prezzi, totale, listino e come pagare — e a te arriva una copia con i suoi recapiti. Se cambia idea, dalla mail può riaprire l'ordine e correggere le quantità. Se una mail non è partita, da <em>Dettagli</em> la rimandi con <em>Rimanda preventivo</em>.</div>
@@ -1329,8 +1396,8 @@
           <p><em>Dettagli</em> apre la scheda di preparazione, che si stampa e si porta al banco. <em>Annulla</em> toglie l'ordine dai conti e <strong>rimette le quantità a magazzino</strong>.</p>
           <p><strong>Colonna Pronto.</strong> Quando hai finito un ordine spunta la casella <em>Pronto</em>. Ti viene chiesto se mandare la mail al cliente: <em>OK</em> la manda, <em>Annulla</em> segna l'ordine come pronto senza scrivere a nessuno (per esempio se lo consegni a mano). La mail parte nella lingua in cui il cliente ha ordinato (italiano o inglese), dice che l'ordine è pronto e, <strong>se non risulta pagato</strong>, ripete come pagare con il pulsante <em>Ho pagato</em>; se ha già pagato o dichiarato il pagamento, lo ringrazia e basta. Sotto la casella leggi <em>pronto</em> oppure <em>avvisato gg/mm</em>; se non l'hai mandata subito, il pulsante <em>Manda avviso</em> la manda dopo. Togliendo la spunta l'ordine torna in lavorazione.</p>
           <p><strong>Colonna Consegnato.</strong> Quando il cliente ritira l'ordine spunta <em>Consegnato</em>: è solo un promemoria, il magazzino non si muove (i pezzi sono già stati tolti quando l'ordine è arrivato). Togliendo la spunta torna «da consegnare».</p>
-          <p><strong>Vendite al banco.</strong> Nella scheda <strong>Banco</strong> fai le vendite al banco, per quello che vendi in loco dal telefono o dal tablet: tocca l'articolo nella <strong>griglia</strong> (filtrabile per collezione e con la ricerca), poi la taglia o il colore (accanto vedi quanti ne restano); ogni tocco è un pezzo in più. In basso resta sempre in vista la cassa: righe con − e + per i pezzi, totale, incasso e i pulsanti. Quando hai tutto, premi <strong>Contanti</strong> o <strong>Elettronico</strong>. I pezzi escono dal magazzino e la vendita entra negli ordini dell'evento scelto in alto (o di quello aperto), già pagata e consegnata, con la scritta «Vendita al banco». Se fai un prezzo diverso, scrivi la cifra in <em>Incasso €</em>: la differenza diventa uno sconto riservato. Se il magazzino segna meno pezzi di quelli che vendi la vendita viene rifiutata: correggi prima la giacenza con <em>Aggiungi</em>. Una vendita sbagliata si annulla come un ordine e i pezzi tornano a magazzino. Le vendite al banco non entrano nella scheda Produzione (erano pezzi già fatti) e non mandano mail. <strong>Serve internet</strong>: senza rete la vendita non viene registrata e le righe restano lì per riprovare. In Contabilità l'incasso è diviso in contanti ed elettronico; gli ordini online pagati con PayPal o bonifico contano come elettronico, e anche un ordine online che ti pagano in contanti e segni <em>Pagato</em> finisce lì.</p>
-          <p><strong>Codici QR ed etichette.</strong> Ogni taglia o colore di ogni articolo ha il suo numero progressivo (sull'etichetta <em>SC01001</em>, <em>SC01002</em>…). Li dà il database da solo: quando crei o duplichi un articolo, o gli aggiungi una taglia, prende il numero dopo l'ultimo. Un numero non cambia se modifichi nome o prezzo e non viene mai ridato a un altro articolo, nemmeno se cancelli quello vecchio: le etichette stampate restano sempre giuste. Nella scheda <strong>Etichette</strong> (in alto, fra Magazzino e Produzione) vedi il codice di ogni variante nella colonna <em>Codice</em>; scegli la collezione, spunta le varianti (o <em>Seleziona tutte</em>: una copia ciascuna) oppure scrivi le copie o premi <em>Come la giacenza</em>, scegli da quale etichetta partire se il foglio è già usato a metà, e premi <strong>Stampa</strong>: i QR li vedi nell'anteprima di stampa. I fogli sono A4 da 24 etichette 70×37 mm (tipo L7159); per un altro formato basta dire le misure. Nella finestra di stampa scegli <strong>scala 100%</strong> (o «Dimensioni effettive») e togli <em>Intestazioni e piè di pagina</em>. La prima volta stampa su carta normale, sovrapponi il foglio alle etichette controluce e, se non combacia, correggi con <em>Sposta → mm</em> e <em>↓ mm</em> (anche negativi): il telefono o il computer se li ricorda.<br>Per scansionare usa il campo <em>Scansiona</em> in <em>Vendita al banco</em> (aggiunge la riga, o un pezzo in più se c'è già) o in Magazzino (apre l'articolo e lo prepara in <em>Produci</em>). Un lettore di codici Bluetooth si collega al telefono come una tastiera: tocca il campo e spara. Con <strong>📷</strong> usi la fotocamera: la prima volta il telefono chiede il permesso. Le immagini non escono dal telefono. Se un'etichetta è rovinata puoi scrivere a mano il codice stampato sotto il QR (bastano anche le 5 cifre).</p>
+          <p><strong>Vendite al banco.</strong> In <strong>Ordini → Banco</strong> (o dal pulsante <em>Vendi al banco</em> della Home) fai le vendite al banco, per quello che vendi in loco dal telefono o dal tablet: tocca l'articolo nella <strong>griglia</strong> (filtrabile per collezione e con la ricerca), poi la taglia o il colore (accanto vedi quanti ne restano); ogni tocco è un pezzo in più. In basso resta sempre in vista la cassa: righe con − e + per i pezzi, totale, incasso e i pulsanti. Quando hai tutto, premi <strong>Contanti</strong> o <strong>Elettronico</strong>. I pezzi escono dal magazzino e la vendita entra negli ordini dell'evento scelto in alto (o di quello aperto), già pagata e consegnata, con la scritta «Vendita al banco». Se fai un prezzo diverso, scrivi la cifra in <em>Incasso €</em>: la differenza diventa uno sconto riservato. Se il magazzino segna meno pezzi di quelli che vendi la vendita viene rifiutata: correggi prima la giacenza con <em>Aggiungi</em>. Una vendita sbagliata si annulla come un ordine e i pezzi tornano a magazzino. Le vendite al banco non entrano nella scheda Produzione (erano pezzi già fatti) e non mandano mail. <strong>Serve internet</strong>: senza rete la vendita non viene registrata e le righe restano lì per riprovare. In Contabilità l'incasso è diviso in contanti ed elettronico; gli ordini online pagati con PayPal o bonifico contano come elettronico, e anche un ordine online che ti pagano in contanti e segni <em>Pagato</em> finisce lì.</p>
+          <p><strong>Codici QR ed etichette.</strong> Ogni taglia o colore di ogni articolo ha il suo numero progressivo (sull'etichetta <em>SC01001</em>, <em>SC01002</em>…). Li dà il database da solo: quando crei o duplichi un articolo, o gli aggiungi una taglia, prende il numero dopo l'ultimo. Un numero non cambia se modifichi nome o prezzo e non viene mai ridato a un altro articolo, nemmeno se cancelli quello vecchio: le etichette stampate restano sempre giuste. In <strong>Magazzino → Etichette</strong> vedi il codice di ogni variante nella colonna <em>Codice</em>; scegli la collezione, spunta le varianti (o <em>Seleziona tutte</em>: una copia ciascuna) oppure scrivi le copie o premi <em>Come la giacenza</em>, scegli da quale etichetta partire se il foglio è già usato a metà, e premi <strong>Stampa</strong>: i QR li vedi nell'anteprima di stampa. I fogli sono A4 da 24 etichette 70×37 mm (tipo L7159); per un altro formato basta dire le misure. Nella finestra di stampa scegli <strong>scala 100%</strong> (o «Dimensioni effettive») e togli <em>Intestazioni e piè di pagina</em>. La prima volta stampa su carta normale, sovrapponi il foglio alle etichette controluce e, se non combacia, correggi con <em>Sposta → mm</em> e <em>↓ mm</em> (anche negativi): il telefono o il computer se li ricorda.<br>Per scansionare usa il campo <em>Scansiona</em> in <em>Vendita al banco</em> (aggiunge la riga, o un pezzo in più se c'è già) o in Magazzino (apre l'articolo e lo prepara in <em>Produci</em>). Un lettore di codici Bluetooth si collega al telefono come una tastiera: tocca il campo e spara. Con <strong>📷</strong> usi la fotocamera: la prima volta il telefono chiede il permesso. Le immagini non escono dal telefono. Se un'etichetta è rovinata puoi scrivere a mano il codice stampato sotto il QR (bastano anche le 5 cifre).</p>
           <p><strong>Sconto riservato.</strong> Nella scheda <em>Dettagli</em> c'è il campo <em>Sconto riservato (€)</em>: lo usi quando a qualcuno fai un prezzo più basso di quello dell'ordine (per esempio chi paga a mano). <strong>Il cliente non lo vede mai</strong>: né nella pagina dell'ordine, né nelle mail, né nella scheda stampata. Serve solo ai tuoi conti: nella colonna Totale compare <em>incasso X</em>, e i riquadri <em>Da incassare</em> e <em>Incassato</em> e la Contabilità usano la cifra scontata.</p>
 
           <h4>Magazzino: capi vergini e giacenze</h4>
@@ -1349,18 +1416,18 @@
           <p>Quando gli articoli sono tanti, sopra l'elenco compaiono due file di schede: <strong>Collezione</strong> (WKSF 2026, Natale 2026…) e <strong>Categoria</strong> (Abbigliamento, Accessori, Idee regalo…). Si combinano: "WKSF 2026" + "Abbigliamento" mostra solo le magliette di quell'evento. Le stesse schede filtrano anche il Magazzino, e la scelta resta finché non la cambi.</p>
 
           <h4>Contabilità</h4>
-          <p>Nella scheda <em>Contabilità</em> scrivi il <strong>costo materiale per unità</strong> di ogni articolo (vale per tutti gli eventi) e gli <strong>altri costi</strong> dell'evento scelto in alto. Si salvano da soli appena esci dal campo. Nella tabella, <em>Ricavo netto</em> di ogni articolo è quello che hai davvero incassato: i prezzi delle vendite di allora meno la loro parte di sconto (uno sconto su una vendita di più articoli si divide in proporzione ai prezzi). Il conto si legge dall'alto in basso:</p>
+          <p>In <em>Conti → Contabilità</em> scrivi il <strong>costo materiale per unità</strong> di ogni articolo (vale per tutti gli eventi) e gli <strong>altri costi</strong> dell'evento scelto in alto. Si salvano da soli appena esci dal campo. Nella tabella, <em>Ricavo netto</em> di ogni articolo è quello che hai davvero incassato: i prezzi delle vendite di allora meno la loro parte di sconto (uno sconto su una vendita di più articoli si divide in proporzione ai prezzi). Il conto si legge dall'alto in basso:</p>
           <div class="card" style="padding:var(--space-4);margin:var(--space-3) 0;">
             <strong>Ricavo totale</strong> (gli ordini a prezzo pieno)<br>− <strong>Sconti riservati</strong><br>= <strong>Ricavo netto</strong><br>− <strong>Costi materiali + altri</strong><br>= <strong>quello che resta all'evento</strong>
           </div>
           <p><strong>Dettaglio venduti.</strong> Sotto la tabella ogni articolo venduto è una scheda: toccala e vedi i pezzi <strong>per taglia</strong> (o colore) con ogni singola vendita o ordine (data, banco o cliente, codice, pezzi, importo). Se una vendita è sbagliata, <em>Annulla 1</em> toglie un pezzo di quella taglia: il pezzo torna a magazzino e l'incasso scende del suo prezzo; se era l'ultimo pezzo della vendita, la vendita si annulla del tutto. Se la vendita aveva uno sconto riservato, lo sconto scende in proporzione (l'incasso perde solo la parte di quel pezzo).</p>
-          <p>Con <em>Tutti gli eventi</em> gli altri costi sono la somma di tutti e non si modificano: per cambiarli scegli un evento nel menu in alto.</p>
+          <p><strong>Un evento alla volta.</strong> La Contabilità mostra sempre un solo evento: se in cima c'è «Tutti gli eventi», ti chiede quale. Anche il <strong>Banco</strong> non registra una vendita finché non scegli l'evento, così le vendite non finiscono nell'evento sbagliato. <em>Azzera pezzi venduti</em> fa ripartire da zero i pezzi contati (colonna Venduti e Dettaglio venduti) ma lascia ricavi, incassi e costi come sono; <em>Rimetti tutti i pezzi</em> torna indietro. <em>Cancella vendite dell'evento</em> cancella per sempre tutte le vendite e gli ordini dell'evento (anche dalla Contabilità); il magazzino non cambia.</p>
 
           <h4>Versione inglese dei testi</h4>
           <p>Chi apre il sito in inglese vede i <strong>nomi, le categorie e le descrizioni degli articoli in inglese</strong> se li hai compilati; dove mancano resta l'italiano. Nel modulo dell'articolo c'è il riquadro <em>Versione inglese</em> con il pulsante <strong>Traduci</strong>, che compila i tre campi partendo dall'italiano (li puoi correggere prima di salvare); in cima all'elenco, <em>Traduci gli articoli senza inglese</em> li fa tutti in un colpo. Lo stesso <em>Traduci</em> sta accanto ai campi inglesi delle Impostazioni (titolo e presentazione della vetrina, istruzioni di pagamento). La traduzione la fa un'intelligenza artificiale (Gemini di Google, piano gratuito), attraverso una funzione del server che risponde solo a chi è entrato qui: serve una chiave Gemini impostata una volta sola. Rileggi sempre il risultato prima di salvare.</p>
 
           <h4>Produzione</h4>
-          <p>La scheda <em>Produzione</em> somma gli ordini attivi dell'evento scelto in alto e ti dice, <strong>articolo per articolo e taglia per taglia</strong>, quanti pezzi sono stati ordinati, quanti di questi sono già pagati e in quanti ordini compaiono. È la lista con cui compri il materiale e produci. Con i tre filtri la restringi ai soli ordini pagati o a quelli ancora da pagare; <em>Stampa riepilogo</em> manda in stampa solo quel foglio, senza il resto della pagina.</p>
+          <p>La sotto-scheda <em>Conti → Produzione</em> somma gli ordini attivi dell'evento scelto in alto e ti dice, <strong>articolo per articolo e taglia per taglia</strong>, quanti pezzi sono stati ordinati, quanti di questi sono già pagati e in quanti ordini compaiono. È la lista con cui compri il materiale e produci. Con i tre filtri la restringi ai soli ordini pagati o a quelli ancora da pagare; <em>Stampa riepilogo</em> manda in stampa solo quel foglio, senza il resto della pagina.</p>
 
           <h4>Prodotti e collezioni</h4>
           <p>Qui aggiungi e modifichi gli articoli, prezzi compresi. La <strong>foto si carica dal telefono</strong> e viene rimpicciolita da sola prima di partire. Oltre alla principale puoi aggiungere fino a <strong>tre foto in più</strong> — la tabella delle taglie, il retro, un dettaglio — che in vetrina compaiono come miniature sotto la foto grande e si aprono a schermo intero con le frecce.</p>
@@ -1373,7 +1440,7 @@
 
           <h4>Eventi</h4>
           <p>Ogni ordine appartiene a un evento, e il menù in cima a questa pagina filtra <strong>ordini, totali e contabilità insieme</strong>: i numeri parlano sempre dello stesso periodo.</p>
-          <p>Più eventi possono essere <strong>in corso insieme</strong> — la manifestazione e i lavoretti ordinari, o due gare vicine. Li apri e li chiudi con <em>Apri</em> / <em>Chiudi</em> nella scheda Impostazioni; quando ne sono aperti più d'uno, il menù in alto offre anche la voce <em>Tutti gli eventi in corso</em>. Finita una manifestazione premi <em>Chiudi</em>: non si cancella niente, cambiando voce nel menù ritrovi tutto.</p>
+          <p>Più eventi possono essere <strong>in corso insieme</strong> — la manifestazione e i lavoretti ordinari, o due gare vicine. Li apri e li chiudi con <em>Apri</em> / <em>Chiudi</em> in <em>Altro → Impostazioni</em>; quando ne sono aperti più d'uno, il menù in alto offre anche la voce <em>Tutti gli eventi in corso</em>. Finita una manifestazione premi <em>Chiudi</em>: non si cancella niente, cambiando voce nel menù ritrovi tutto.</p>
           <p>Il <strong>logo</strong> che carichi sull'evento compare in testata al sito finché quell'evento è in corso. Con più eventi aperti la vetrina mostra il logo del marchio e, sotto il titolo, un'etichetta per ogni evento col suo logo; chi arriva da un invito vede invece il nome e il logo dell'evento a cui è stato invitato.</p>
 
           <h4>Impostazioni</h4>
@@ -1615,6 +1682,26 @@
         <div>
         <h3 class="no-print-on-order" style="margin-top:var(--space-6);">Contabilità — solo per te</h3>
         <p class="no-print-on-order text-muted" style="margin-top:-6px;">Imposta il costo materiale per unità di ogni articolo (vale per tutti gli eventi) e gli altri costi dell'evento scelto in cima: si salvano da soli appena esci dal campo, e servono a calcolare quanto resta all'evento.</p>
+        <sc-if value="{{ needEventChoice }}" hint-placeholder-val="{{ false }}">
+          <div class="card no-print-on-order" style="margin-bottom:var(--space-3);border-left:4px solid var(--color-brand-red);">
+            <div class="card-title">La contabilità è per un evento alla volta: scegli quale.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--space-2);">
+              <sc-for list="{{ eventPickButtons }}" as="eb" hint-placeholder-count="3">
+                <button type="button" class="btn btn-secondary" onClick="{{ eb.select }}">{{ eb.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ eventChosen }}" hint-placeholder-val="{{ true }}">
+        <div class="no-print-on-order" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:var(--space-3);">
+          <strong>{{ accountingEventName }}</strong>
+          <span class="text-muted" style="font-size:12px;">{{ soldResetLabel }}</span>
+          <button type="button" class="btn btn-ghost" onClick="{{ resetSoldPieces }}">Azzera pezzi venduti</button>
+          <sc-if value="{{ hasSoldReset }}" hint-placeholder-val="{{ false }}">
+            <button type="button" class="btn btn-ghost" onClick="{{ undoSoldReset }}">Rimetti tutti i pezzi</button>
+          </sc-if>
+          <button type="button" class="btn btn-ghost" style="color:var(--color-brand-red);" onClick="{{ purgeAccountingEvent }}">Cancella vendite dell'evento</button>
+        </div>
         <table class="table no-print-on-order">
           <thead><tr><th>Articolo</th><th>Venduti</th><th>Ricavo netto</th><th>Costo materiale/unità</th><th>Costo totale</th></tr></thead>
           <tbody>
@@ -1667,6 +1754,7 @@
           <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Costi materiali + altri</span><strong>− € {{ totalCostLabel }}</strong></div>
           <div style="display:flex;justify-content:space-between;padding-top:8px;margin-top:4px;border-top:1px solid var(--color-divider);font-size:18px;"><span>A copertura evento / beneficenza</span><strong style="color:var(--color-brand-green);">€ {{ surplusLabel }}</strong></div>
         </div>
+        </sc-if>
         </div>
       </sc-if>
     </div>
@@ -1819,6 +1907,8 @@ class Component extends DCLogic {
     translateBulkMsg: '',   // esito della traduzione in blocco
     translateSettingsMsg: '',
     adminUnlocked: false,
+    adminArea: 'home',   // voce della barra admin: home | ordini | magazzino | conti | altro
+    lastTab: {},         // ultima sotto-scheda aperta per ogni voce
     adminTab: 'ordini',
     printMsg: '',
     counterPick: '',      // griglia del banco: articolo di cui si sta scegliendo la taglia
@@ -2807,6 +2897,20 @@ class Component extends DCLogic {
     this.setState(s => ({ customer: { ...s.customer, [field]: value }, errors: { ...s.errors, [field]: null } }));
   }
   goTo(view) { this.setState({ view }); window.scrollTo(0, 0); }
+  // Barra admin a 5 voci: ogni voce raccoglie le schede di prima come sotto-schede.
+  ADMIN_AREAS = [
+    { id: 'home', label: 'Home', icon: '🏠', tabs: [] },
+    { id: 'ordini', label: 'Ordini', icon: '🧾', tabs: ['ordini', 'richieste', 'banco'] },
+    { id: 'magazzino', label: 'Magazzino', icon: '📦', tabs: ['magazzino', 'etichette'] },
+    { id: 'conti', label: 'Conti', icon: '€', tabs: ['contabilita', 'produzione'] },
+    { id: 'altro', label: 'Altro', icon: '⋯', tabs: ['prodotti', 'impostazioni', 'guida'] },
+  ];
+  goArea(area, tab, patch) {
+    const a = this.ADMIN_AREAS.find(x => x.id === area) || this.ADMIN_AREAS[0];
+    const t = tab || this.state.lastTab[a.id] || a.tabs[0] || this.state.adminTab;
+    this.setState(s => ({ ...(patch || {}), adminArea: a.id, adminTab: t,
+      lastTab: a.tabs.length ? { ...s.lastTab, [a.id]: t } : s.lastTab }));
+  }
 
   async unlockAdmin() {
     this.setState({ adminBusy: true, adminPassError: '' });
@@ -3736,15 +3840,16 @@ class Component extends DCLogic {
         sizeLabel: size ? `${this.variantLabel(p.id)} ${size}${p.priceUnit ? ' ' + p.priceUnit : ''}` : '' };   // come gli ordini online
     });
     if (!items.length || items.some(x => !x)) { this.setState({ counterMsg: 'Scegli articolo e pezzi.', counterMsgOk: false }); return; }
+    if (!this.singleEvent()) { this.setState({ counterMsg: 'Scegli prima l\'evento della vendita (riquadro in alto nel Banco).', counterMsgOk: false }); return; }
     const { total, net, discount } = this.counterSaleTotals(lines, this.state.counter.incasso);
     if (net == null) { this.setState({ counterMsg: 'Incasso non valido: scrivi solo la cifra, es. 12,50.', counterMsgOk: false }); return; }
     // Il codice resta lo stesso finché la vendita non va a buon fine: se la rete
     // cade dopo il salvataggio, riprovare non registra una seconda vendita.
-    const ev = this.state.adminEvent, code = this.state.counter.code || this.generateCode();
+    const code = this.state.counter.code || this.generateCode();
     this.setState(s => ({ counterBusy: true, counterMsg: '', counter: { ...s.counter, code } }));
     try {
       const { error } = await window.__sb.rpc('counter_sale', { p_code: code, p_items: items, p_total: total, p_method: method,
-        p_event: ev && ev !== 'tutti' && ev !== 'in-corso' ? ev : null });
+        p_event: this.singleEvent() });
       if (error) throw error;
       const discountOk = discount > 0 ? (await this.saveSettingNow('discount:' + code, String(discount))) !== false : true;
       await Promise.all([this.loadStockFromDb(), this.loadOrdersFromDb()]);
@@ -4159,7 +4264,7 @@ class Component extends DCLogic {
   lineNet(o, it) { return o.total > 0 ? Math.round(this.lineGross(it) * this.netTotal(o) / o.total * 100) / 100 : 0; }
   soldDetail(p) {
     const bySize = {};
-    this.activeOrders().forEach(o => o.items.forEach(it => {
+    this.activeOrders().filter(o => this.afterSoldReset(o)).forEach(o => o.items.forEach(it => {
       if (!(it.id ? it.id === p.id : it.name === p.name)) return;
       const z = it.size || '', g = bySize[z] || (bySize[z] = { size: z, label: it.sizeLabel || z, qty: 0, revenue: 0, sales: [] });
       g.qty += it.qty; g.revenue += this.lineNet(o, it);
@@ -4175,6 +4280,40 @@ class Component extends DCLogic {
     } catch (e) { return this.orderSaveFailed(e); }
     await this.loadStockFromDb();
     await this.loadOrdersFromDb();
+  }
+  // Un evento preciso scelto in cima ('' se «tutti» o «in corso»): contabilità e banco lavorano su uno solo.
+  singleEvent() { const ev = this.state.adminEvent; return ev && ev !== 'tutti' && ev !== 'in-corso' ? ev : ''; }
+  // «Azzera pezzi venduti»: da quel momento i pezzi si contano da capo; ricavi, incassi e costi restano tutti.
+  soldResetAt() { const ev = this.singleEvent(); return ev ? (this.state.settings['sold_reset:' + ev] || '') : ''; }
+  afterSoldReset(o) { const t = this.soldResetAt(); return !t || new Date(o.date) > new Date(t); }
+  async setSoldReset(on) {
+    const ev = this.singleEvent(); if (!ev) return;
+    if (on && !window.confirm('Azzerare i pezzi venduti di questo evento?\n\nDa adesso i pezzi si contano da zero; ricavi, incassi e costi non cambiano. Puoi rimetterli con «Rimetti tutti i pezzi».')) return;
+    if (await this.saveSettingNow('sold_reset:' + ev, on ? new Date().toISOString() : '') === false) this.orderSaveFailed('impostazione non salvata');
+  }
+  // Numeri della Home: richieste e magazzino valgono per tutti gli eventi, gli ordini per l'evento scelto.
+  dashCounts() {
+    const orders = this.activeOrders(), sizesOf = p => (p.sizes && p.sizes.length ? p.sizes : ['']);
+    let owedPieces = 0, readyPieces = 0, outOfStock = 0;
+    this.getCatalog().forEach(p => {
+      if (!this.state.stock[p.id]) return;   // senza giacenze = sempre disponibile: non conta
+      const q = sizesOf(p).map(z => this.stockOf(p.id, z));
+      q.forEach(x => { if (x < 0) owedPieces -= x; else readyPieces += x; });
+      if (q.some(x => x <= 0)) outOfStock++;   // stessa regola del filtro Esauriti
+    });
+    return {
+      newInquiries: this.state.inquiries.filter(q => q.status === 'new').length,
+      toPay: orders.filter(o => o.source !== 'banco' && (o.paymentStatus || 'pending') === 'pending').length,   // come il filtro Da pagare
+      owedPieces,
+      readyToDeliver: orders.filter(o => o.readyAt && !o.deliveredAt).length,
+      outOfStock, readyPieces,
+      blankPieces: this.state.blanks.reduce((a, b) => a + Math.max(0, b.qty), 0),
+      soldPieces: orders.reduce((a, o) => a + o.items.reduce((b, it) => b + (Number(it.qty) || 0), 0), 0),
+    };
+  }
+  dashJump(area, tab, patch, anchor) {
+    this.goArea(area, tab, patch);
+    if (anchor) setTimeout(() => { const el = document.getElementById(anchor); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50);
   }
   productQtySold() {
     const map = {};
@@ -4786,6 +4925,7 @@ class Component extends DCLogic {
         { id: 'pending', label: 'Da pagare' },
         { id: 'declared', label: 'Dichiarati' },
         { id: 'paid', label: 'Pagati' },
+        { id: 'ready', label: 'Da consegnare' },
       ].map(f => ({
         label: f.label,
         select: () => this.setState({ orderFilter: f.id }),
@@ -4794,7 +4934,7 @@ class Component extends DCLogic {
           : { background: 'transparent', color: 'var(--color-text)' },
       })),
       adminOrders: this.activeOrders()
-        .filter(o => this.state.orderFilter === 'tutti' || (o.paymentStatus || 'pending') === this.state.orderFilter)
+        .filter(o => this.state.orderFilter === 'tutti' || (this.state.orderFilter === 'ready' ? !!o.readyAt && !o.deliveredAt : (o.paymentStatus || 'pending') === this.state.orderFilter))
         .filter(o => this.state.orderSource === 'tutti' || (o.source || 'online') === this.state.orderSource)
         .slice().reverse()
         .map(o => ({
@@ -4823,39 +4963,62 @@ class Component extends DCLogic {
           deliveredLabel: o.deliveredAt ? 'consegnato ' + new Date(o.deliveredAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) : '',
           toggleDelivered: (e) => this.setDelivered(o.code, !!e.target.checked),
         })),
-      adminTabs: [
-        { id: 'richieste', label: 'Richieste' + (this.state.inquiries.filter(q => q.status === 'new').length ? ' (' + this.state.inquiries.filter(q => q.status === 'new').length + ')' : '') },
-        { id: 'ordini', label: 'Ordini' },
-        { id: 'banco', label: 'Banco' },
-        { id: 'magazzino', label: 'Magazzino' },
-        { id: 'etichette', label: 'Etichette' },
-        { id: 'produzione', label: 'Produzione' },
-        { id: 'prodotti', label: 'Prodotti' },
-        { id: 'contabilita', label: 'Contabilità' },
-        { id: 'impostazioni', label: 'Impostazioni' },
-        { id: 'guida', label: 'Guida' },
-      ].map(t => ({
-        label: t.label,
-        select: () => this.setState({ adminTab: t.id }),
-        style: this.state.adminTab === t.id
-          ? { background: 'var(--color-accent)', color: 'var(--color-bg)' }
-          : { background: 'transparent', color: 'var(--color-text)' },
-      })),
-      isTabOrdini: this.state.adminTab === 'ordini',
+      adminAreas: this.ADMIN_AREAS.map(a => {
+        const nNew = this.state.inquiries.filter(q => q.status === 'new').length;
+        const on = this.state.adminArea === a.id;
+        return { label: a.label, icon: a.icon, badge: a.id === 'ordini' && nNew ? String(nNew) : '', hasBadge: a.id === 'ordini' && nNew > 0,
+          select: () => this.goArea(a.id), current: on ? 'page' : 'false',
+          style: on ? 'color:var(--color-accent);font-weight:700;' : 'color:color-mix(in srgb, var(--color-text) 55%, transparent);' };
+      }),
+      isAreaHome: this.state.adminArea === 'home',
+      ...(() => {
+        const d = this.dashCounts(), cash = this.collectedByMethod(), clean = { stockSearch: '', adminCollection: '*', adminCategory: '*' };
+        const red = n => n > 0 ? 'color:var(--color-brand-red);' : '';
+        return {
+          dashShowEvent: !!this.singleEvent(),
+          dashEventName: (this.state.events.find(e => e.id === this.singleEvent()) || {}).name || '',
+          dashSell: () => this.dashJump('ordini', 'banco'),
+          dashProduce: () => this.dashJump('magazzino', 'magazzino', { ...clean, stockOnly: '*' }, 'produci'),
+          dashLoad: () => this.dashJump('magazzino', 'magazzino', { ...clean, stockOnly: '*' }, 'vergini'),
+          dashScan: () => { this.goArea('magazzino', 'magazzino'); this.openCamera('magazzino'); },
+          dashNewInquiries: d.newInquiries, dashNewInquiriesStyle: red(d.newInquiries), dashGoInquiries: () => this.goArea('ordini', 'richieste'),
+          dashToPay: d.toPay, dashToPayStyle: red(d.toPay), dashGoToPay: () => this.goArea('ordini', 'ordini', { orderFilter: 'pending', orderSource: 'online' }),
+          dashOwed: d.owedPieces, dashOwedStyle: red(d.owedPieces), dashGoOwed: () => this.goArea('magazzino', 'magazzino', { ...clean, stockOnly: 'owed' }),
+          dashReady: d.readyToDeliver, dashGoReady: () => this.goArea('ordini', 'ordini', { orderFilter: 'ready', orderSource: 'tutti' }),
+          dashOut: d.outOfStock, dashGoOut: () => this.goArea('magazzino', 'magazzino', { ...clean, stockOnly: 'out' }),
+          dashNet: this.money(this.adminRevenue() - this.discountTotal()),
+          dashSold: d.soldPieces,
+          dashCover: this.money(Math.max(0, this.adminRevenue() - this.discountTotal() - this.totalCost())),
+          dashCash: this.money(cash.contanti), dashCard: this.money(cash.elettronico),
+          dashGoConti: () => this.goArea('conti', 'contabilita'),
+          dashReadyPieces: d.readyPieces, dashBlankPieces: d.blankPieces,
+          dashGoStock: () => this.goArea('magazzino', 'magazzino', { ...clean, stockOnly: 'avail' }),
+        };
+      })(),
+      hasAreaTabs: this.state.adminArea !== 'home',
+      areaTabs: (() => {
+        const nNew = this.state.inquiries.filter(q => q.status === 'new').length;
+        const LABELS = { ordini: 'Ordini', richieste: 'Richieste' + (nNew ? ' (' + nNew + ')' : ''), banco: 'Banco', magazzino: 'Magazzino', etichette: 'Etichette',
+          contabilita: 'Contabilità', produzione: 'Produzione', prodotti: 'Prodotti', impostazioni: 'Impostazioni', guida: 'Guida' };
+        return ((this.ADMIN_AREAS.find(a => a.id === this.state.adminArea) || {}).tabs || []).map(id => ({
+          label: LABELS[id], select: () => this.goArea(this.state.adminArea, id),
+          style: this.state.adminTab === id ? { background: 'var(--color-accent)', color: 'var(--color-bg)' } : { background: 'transparent', color: 'var(--color-text)' } }));
+      })(),
+      isTabOrdini: this.state.adminArea !== 'home' && this.state.adminTab === 'ordini',
       visitBoxes: (() => {
         const v = this.visitStats(this.state.visits, this.todayKey());
         return [['Visite oggi', v.today], ['Ultimi 7 giorni', v.d7], ['Ultimi 30 giorni', v.d30], ['Da sempre', v.total]]
           .map(([label, b]) => ({ label, all: b.all, vetrina: b.vetrina, preordini: b.preordini }));
       })(),
-      isTabRichieste: this.state.adminTab === 'richieste',
-      isTabMagazzino: this.state.adminTab === 'magazzino',
-      isTabEtichette: this.state.adminTab === 'etichette',
-      isTabBanco: this.state.adminTab === 'banco',
-      isTabProduzione: this.state.adminTab === 'produzione',
-      isTabProdotti: this.state.adminTab === 'prodotti',
-      isTabContabilita: this.state.adminTab === 'contabilita',
-      isTabImpostazioni: this.state.adminTab === 'impostazioni',
-      isTabGuida: this.state.adminTab === 'guida',
+      isTabRichieste: this.state.adminArea !== 'home' && this.state.adminTab === 'richieste',
+      isTabMagazzino: this.state.adminArea !== 'home' && this.state.adminTab === 'magazzino',
+      isTabEtichette: this.state.adminArea !== 'home' && this.state.adminTab === 'etichette',
+      isTabBanco: this.state.adminArea !== 'home' && this.state.adminTab === 'banco',
+      isTabProduzione: this.state.adminArea !== 'home' && this.state.adminTab === 'produzione',
+      isTabProdotti: this.state.adminArea !== 'home' && this.state.adminTab === 'prodotti',
+      isTabContabilita: this.state.adminArea !== 'home' && this.state.adminTab === 'contabilita',
+      isTabImpostazioni: this.state.adminArea !== 'home' && this.state.adminTab === 'impostazioni',
+      isTabGuida: this.state.adminArea !== 'home' && this.state.adminTab === 'guida',
       adminEvent: this.state.adminEvent,
       onAdminEvent: (e) => this.setState({ adminEvent: e.target.value }),
       eventOptions: this.state.events
@@ -4930,10 +5093,6 @@ class Component extends DCLogic {
       settingsSaveStyle: this.state.settingsDirty
         ? 'box-shadow:0 0 0 3px color-mix(in srgb, var(--color-brand-red) 30%, transparent);'
         : '',
-      summaryOrderCount: this.activeOrders().length,
-      summaryToCollect: this.money(this.amountToCollect()),
-      summaryCollected: this.money(this.amountCollected()),
-      summaryLowStock: this.lowStockCount(),
       stockMsg: this.state.stockMsg || '',
       stockSearch: this.state.stockSearch,
       onStockSearch: (e) => this.setState({ stockSearch: e.target.value }),
@@ -5324,6 +5483,15 @@ class Component extends DCLogic {
         return o ? o.items.map(it => ({ ...it, priceLabel: this.money(it.price), lineTotalLabel: this.money(it.lineTotal) })) : [];
       })(),
 
+      needEventChoice: !this.singleEvent() && this.state.events.length > 0,
+      eventChosen: !!this.singleEvent(),
+      eventPickButtons: this.state.events.map(ev => ({ label: ev.name + (ev.isCurrent ? '' : ' (chiuso)'), select: () => this.setState({ adminEvent: ev.id }) })),
+      accountingEventName: (this.state.events.find(e => e.id === this.singleEvent()) || {}).name || '',
+      hasSoldReset: !!this.soldResetAt(),
+      soldResetLabel: this.soldResetAt() ? 'pezzi contati dal ' + new Date(this.soldResetAt()).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '',
+      resetSoldPieces: () => this.setSoldReset(true),
+      undoSoldReset: () => this.setSoldReset(false),
+      purgeAccountingEvent: () => this.purgeEvent(this.singleEvent()),
       soldGroups: this.getCatalog().map(p => ({ p, sizes: this.soldDetail(p) })).filter(x => x.sizes.length).map(({ p, sizes }) => {
         const open = !!this.state.soldOpen[p.id];
         return {
@@ -5344,7 +5512,9 @@ class Component extends DCLogic {
         };
       }),
       costRows: (() => {
-        const sold = this.productQtySold();
+        const sold = this.productQtySold();   // tutti i pezzi: servono ai costi
+        const shown = {};                      // pezzi da mostrare, contati dall'ultimo «Azzera pezzi venduti»
+        this.activeOrders().filter(o => this.afterSoldReset(o)).forEach(o => o.items.forEach(it => { shown[it.name] = (shown[it.name] || 0) + it.qty; }));
         return this.getCatalog().map(p => {
           const qty = sold[p.name] || 0;
           const unitCost = this.unitCostOf(p.id);
@@ -5352,7 +5522,7 @@ class Component extends DCLogic {
           const revenue = this.activeOrders().reduce((s, o) => s + o.items.filter(it => it.name === p.name).reduce((a, it) => a + this.lineNet(o, it), 0), 0);
           return {
             label: p.name,
-            qty,
+            qty: shown[p.name] || 0,
             revenueLabel: this.money(revenue),
             unitCost,
             costLabel: this.money(qty * unitCost),
