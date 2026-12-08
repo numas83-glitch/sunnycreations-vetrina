@@ -73,6 +73,19 @@
     .dash-h + .dash-row { border-top: 0; }
     .dash-kpi { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; } .dash-kpi b { display: block; font-size: 20px; color: var(--color-accent); } .dash-kpi .kl { font-style: normal; display: block; font-size: 11px; color: var(--color-neutral-500); }
     @media (min-width: 601px) { .dash { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); align-items: start; } .dash-acts { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); } }
+    .sheet-veil { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; }
+    .sheet-box { position: fixed; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto; max-height: 88vh; overflow-y: auto; z-index: 41; background: var(--color-surface, #fff); border-radius: 22px 22px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -6px 24px rgba(0,0,0,.2); box-sizing: border-box; }
+    .sheet-pick { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: #fff; border: 1px solid var(--color-neutral-200); border-radius: 12px; padding: 12px; margin-bottom: 6px; font: inherit; color: inherit; cursor: pointer; }
+    .sheet-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+    .sheet-sizes button { border: 1px solid var(--color-neutral-200); border-radius: 12px; background: #fff; padding: 10px 4px; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .sheet-sizes b { font-size: 18px; }
+    .sheet-qty { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; margin-top: 4px; }
+    .sheet-qty button { border: 1px solid var(--color-neutral-200); border-radius: 12px; background: #fff; font-size: 22px; padding: 8px; cursor: pointer; }
+    .sheet-qty input { text-align: center; font-size: 20px; font-weight: 700; }
+    .sheet-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .sheet-three button { background: var(--color-accent); color: #fff; border: 2px solid var(--color-accent); border-radius: 14px; padding: 14px 4px; font: inherit; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .sheet-three button.light { background: #fff; color: var(--color-accent); }
+    .done-box { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #e9f6ee; border: 1px solid var(--color-brand-green); border-radius: 12px; padding: 6px 10px; margin-bottom: var(--space-3); font-size: 14px; }
     /* Barra admin a 5 voci: in alto da 600 px in su, fissa in basso sul telefono (si decide dalla larghezza). */
     .admin-nav { display: flex; gap: 4px; margin: var(--space-3) 0; border-bottom: 1px solid var(--color-neutral-200); }
     .admin-nav button { flex: 1; background: none; border: 0; padding: 8px 4px; font: inherit; font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
@@ -560,6 +573,9 @@
           </sc-for>
         </div>
       </sc-if>
+      <sc-if value="{{ hasLastDone }}" hint-placeholder-val="{{ false }}">
+        <div class="no-print-on-order done-box" aria-live="polite"><span><b>Fatto:</b> {{ lastDoneText }}</span><span style="display:flex;gap:6px;"><sc-if value="{{ lastDoneCanUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-ghost" onClick="{{ undoLastDone }}">Annulla</button></sc-if><button type="button" class="btn btn-ghost" aria-label="Chiudi" onClick="{{ closeLastDone }}">✕</button></span></div>
+      </sc-if>
       <sc-if value="{{ isAreaHome }}" hint-placeholder-val="{{ true }}">
         <div class="no-print-on-order dash">
           <div class="dash-acts">
@@ -600,7 +616,7 @@
           <div class="card dash-card">
             <div class="dash-h">Magazzino · tutti gli eventi</div>
             <button type="button" class="dash-row" onClick="{{ dashGoStock }}">Pronti<span><b style="color:var(--color-brand-green);">{{ dashReadyPieces }} pz</b> ›</span></button>
-            <button type="button" class="dash-row" onClick="{{ dashLoad }}">Capi vergini<span><b>{{ dashBlankPieces }} pz</b> ›</span></button>
+            <button type="button" class="dash-row" onClick="{{ dashGoBlanks }}">Capi vergini<span><b>{{ dashBlankPieces }} pz</b> ›</span></button>
           </div>
         </div>
       </sc-if>
@@ -785,6 +801,8 @@
           <div class="no-print-on-order" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
             <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:220px;" placeholder="Scansiona (lettore o 📷)" aria-label="Scansiona il codice dell'etichetta" value="{{ scanMagazzinoText }}" onChange="{{ onScanMagazzino }}">
             <button type="button" class="btn btn-secondary" aria-label="Scansiona con la fotocamera" onClick="{{ cameraMagazzino }}">📷</button>
+            <button type="button" class="btn btn-secondary" onClick="{{ openScrapSheet }}">Scarta pezzi</button>
+            <button type="button" class="btn btn-secondary" onClick="{{ openLoadSheet }}">Carica pezzi</button>
             <span class="text-muted" style="font-size:12px;" aria-live="polite">{{ scanMagazzinoMsg }}</span>
           </div>
           <h3 id="vergini" class="sec no-print-on-order">Capi vergini</h3>
@@ -1374,6 +1392,9 @@
           <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-4);">
             <strong>Home e barra delle sezioni.</strong> L'admin si apre sulla <strong>Home</strong>: quattro pulsanti grandi (<em>Vendi al banco</em>, <em>Produci</em>, <em>Carica pezzi</em>, <em>Scansiona</em>), il riquadro <em>Da fare</em> (richieste nuove, ordini da pagare — quelli già dichiarati pagati dal cliente stanno sotto <em>Dichiarati</em> —, pezzi da produrre, pronti da consegnare — filtro <em>Da consegnare</em> in Ordini —, esauriti: tocca una riga e apri la lista già filtrata), l'incasso dell'evento scelto in alto e il magazzino in breve. Se in alto c'è «Tutti gli eventi», ordini e incassi ti chiedono prima quale evento. Le sezioni sono cinque, nella barra (in basso sul telefono, in alto sul computer): <strong>Home</strong> · <strong>Ordini</strong> (Ordini, Richieste, Banco) · <strong>Magazzino</strong> (Magazzino, Etichette) · <strong>Conti</strong> (Contabilità, Produzione) · <strong>Altro</strong> (Prodotti, Impostazioni, Guida). Il pallino rosso su Ordini conta le richieste nuove; tornando in una sezione si riapre l'ultima sotto-scheda usata.
           </div>
+          <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-4);">
+            <strong>Finestre guidate.</strong> <em>Produci</em>, <em>Carica pezzi</em> e <em>Scansiona</em> della Home (e <em>Carica pezzi</em> / <em>Scarta pezzi</em> in Magazzino) aprono una finestra dal basso che chiede una cosa alla volta: l'articolo (o il capo vergine) con la ricerca, la taglia a tasti grandi con accanto quanti ne hai, i pezzi con − e +. In <em>Produci</em> il vergine è già proposto (quello dell'ultima produzione di quell'articolo): se è un altro tocca <em>cambia</em>. In <em>Carica pezzi</em> e <em>Scarta pezzi</em> scegli in alto <em>Articoli finiti</em> o <em>Capi vergini</em>. <em>Scansiona</em> legge l'etichetta (lettore o 📷) e ti chiede se <em>Vendi</em> (il pezzo va nella cassa del Banco), <em>Produci</em> o <em>Carica</em>. Dopo ogni azione compare <strong>«Fatto: … · Annulla»</strong> con i numeri prima e dopo; <em>Annulla</em> rimette tutto com'era (c'è finché non chiudi il riquadro o fai un'altra azione). Anche il <strong>carico dei pezzi finiti</strong> ora finisce nel registro movimenti («Carico finiti»), con il suo Annulla. ✕ o un tocco fuori chiude la finestra senza fare niente.
+          </div>
 
           <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-6);">
             <div style="display:flex;flex-direction:column;gap:var(--space-3);">
@@ -1757,6 +1778,75 @@
         </sc-if>
         </div>
       </sc-if>
+      <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+        <div class="no-print-on-order sheet-veil" onClick="{{ closeSheet }}"></div>
+        <div class="no-print-on-order sheet-box" role="dialog" aria-modal="true" aria-label="{{ sheetTitle }}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="text-muted" style="font-size:12px;">{{ sheetTitle }}</span>
+            <button type="button" class="btn btn-ghost" aria-label="Chiudi" onClick="{{ closeSheet }}">✕</button>
+          </div>
+          <sc-if value="{{ sheetHeading }}" hint-placeholder-val="{{ true }}"><h4 style="margin:0 0 4px;">{{ sheetHeading }}</h4></sc-if>
+          <sc-if value="{{ sheetShowTarget }}" hint-placeholder-val="{{ true }}">
+            <div class="seg" style="margin:6px 0;">
+              <sc-for list="{{ sheetTargets }}" as="tg" hint-placeholder-count="2">
+                <button type="button" class="seg-opt" style="{{ tg.style }}" onClick="{{ tg.select }}">{{ tg.label }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ sheetIsPick }}" hint-placeholder-val="{{ true }}">
+            <input class="input" type="search" style="width:100%;margin:6px 0;" placeholder="{{ sheetPickPlaceholder }}" aria-label="{{ sheetPickPlaceholder }}" value="{{ sheetQuery }}" onChange="{{ onSheetQuery }}">
+            <sc-for list="{{ sheetPickResults }}" as="pr" hint-placeholder-count="4">
+              <button type="button" class="sheet-pick" onClick="{{ pr.pick }}"><span>{{ pr.label }}</span><span class="text-muted" style="font-size:12px;white-space:nowrap;">{{ pr.sub }}</span></button>
+            </sc-for>
+          </sc-if>
+          <sc-if value="{{ sheetIsSize }}" hint-placeholder-val="{{ false }}">
+            <div class="text-muted" style="font-size:12px;margin-top:6px;">{{ sheetSizeHint }}</div>
+            <div class="sheet-sizes">
+              <sc-for list="{{ sheetSizes }}" as="sz" hint-placeholder-count="6">
+                <button type="button" style="{{ sz.style }}" onClick="{{ sz.pick }}">{{ sz.label }}<b style="{{ sz.qtyStyle }}">{{ sz.qty }}</b></button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ sheetIsQty }}" hint-placeholder-val="{{ false }}">
+            <sc-if value="{{ sheetShowBlank }}" hint-placeholder-val="{{ false }}">
+              <div class="text-muted" style="font-size:12px;margin-top:6px;">Dal vergine</div>
+              <button type="button" class="sheet-pick" style="border:2px solid var(--color-accent);" onClick="{{ sheetChangeBlank }}"><span>{{ sheetBlankLabel }}<br><small class="text-muted">restano {{ sheetBlankLeft }}</small></span><span style="color:var(--color-accent);font-size:13px;">cambia</span></button>
+            </sc-if>
+            <sc-if value="{{ sheetIsScrap }}" hint-placeholder-val="{{ false }}">
+              <input class="input" type="text" style="width:100%;margin-top:6px;" placeholder="motivo (es. difettoso, macchiato)" aria-label="Motivo dello scarto" value="{{ sheetNote }}" onChange="{{ onSheetNote }}">
+            </sc-if>
+            <div class="text-muted" style="font-size:12px;margin-top:6px;">Pezzi</div>
+            <div class="sheet-qty">
+              <button type="button" aria-label="Un pezzo in meno" onClick="{{ sheetMinus }}">−</button>
+              <input class="input" type="number" min="1" step="1" inputmode="numeric" aria-label="Pezzi" value="{{ sheetQtyValue }}" onChange="{{ onSheetQty }}">
+              <button type="button" aria-label="Un pezzo in più" onClick="{{ sheetPlus }}">+</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ sheetIsCode }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:8px;margin:8px 0;">
+              <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1;" placeholder="Scansiona (lettore o 📷)" aria-label="Codice dell'etichetta" value="{{ sheetCode }}" onChange="{{ onSheetCode }}">
+              <button type="button" class="btn btn-secondary" aria-label="Scansiona con la fotocamera" onClick="{{ sheetCamera }}">📷</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ sheetIsChoose }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:14px;">{{ sheetChooseInfo }}</div>
+            <div class="sheet-three">
+              <button type="button" onClick="{{ sheetVendi }}"><span aria-hidden="true">🛒</span>Vendi</button>
+              <button type="button" onClick="{{ sheetProduci }}"><span aria-hidden="true">🖨️</span>Produci</button>
+              <button type="button" class="light" onClick="{{ sheetCarica }}"><span aria-hidden="true">📦</span>Carica</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ sheetMsg }}" hint-placeholder-val="{{ false }}">
+            <div style="color:var(--color-brand-red);font-size:13px;margin-top:6px;" aria-live="polite">{{ sheetMsg }}</div>
+          </sc-if>
+          <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-secondary" onClick="{{ sheetBack }}">{{ sheetBackLabel }}</button>
+            <sc-if value="{{ sheetIsQty }}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="btn btn-primary" disabled="{{ sheetBusy }}" onClick="{{ sheetSubmit }}">{{ sheetSubmitLabel }}</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
     </div>
   </sc-if>
 
@@ -1927,6 +2017,9 @@ class Component extends DCLogic {
     stockMsg: '',        // avviso rosso del Magazzino quando un salvataggio non passa
     blanks: [],          // righe di blank_stock: { name, size, qty } (solo admin)
     moves: [],           // ultime righe di stock_moves
+    sheet: null,         // finestra guidata aperta (Produci / Carica / Scarta / Scansiona), vedi openSheet
+    sheetBusy: false, sheetMsg: '',
+    lastDone: null,      // riquadro «Fatto: … · Annulla» dopo un'azione: { text, moveId|null }
     blankIn: {},         // campi "Carica"/"Scarta": { 'c::nome::taglia' | 's::vergine|finito::chiave::taglia': '3' }
     blankMsg: '', blankMsgOk: true,
     newBlankName: '', newBlankSizes: '',
@@ -3679,8 +3772,9 @@ class Component extends DCLogic {
         window.__sb.from('stock_moves').select('*').order('at', { ascending: false }).limit(50),
       ]);
       if (!b.error && Array.isArray(b.data)) this.setState({ blanks: b.data.map(r => ({ name: r.name, size: r.size || '', qty: Number(r.qty) })) });
-      if (!m.error && Array.isArray(m.data)) this.setState({ moves: m.data });
+      if (!m.error && Array.isArray(m.data)) { this.setState({ moves: m.data }); return m.data; }
     } catch (e) {}
+    return null;
   }
   // Col filtro Disponibili le schede articolo partono aperte, finché non le chiudi.
   groupOpen(key) { const v = this.state.openGroups[key]; return v === undefined ? (this.state.stockOnly === 'avail' && key.startsWith('p::')) : !!v; }
@@ -3712,6 +3806,7 @@ class Component extends DCLogic {
   blankInQty(key) { return Math.floor(Number(this.state.blankIn[key]) || 0); }
   async stockRpc(fn, args, okMsg) {
     let ok = true;
+    this.setState({ lastDone: null });   // il riquadro «Fatto» vale solo fino all'azione dopo
     try {
       const { error } = await window.__sb.rpc(fn, args);
       if (error) throw error;
@@ -3783,9 +3878,183 @@ class Component extends DCLogic {
       produzione: `togliere ${m.qty} pezzi da «${pName}» e rimetterli nei vergini «${bName}»`,
       scarto_vergine: `rimettere i ${m.qty} pezzi scartati in «${bName}»`,
       scarto_finito: `rimettere i ${m.qty} pezzi scartati in «${pName}»`,
+      carico_finito: `togliere i ${m.qty} pezzi caricati su «${pName}»`,
     }[m.kind] || 'annullare il movimento';
     if (!window.confirm(`Annullare questo movimento?\n\nVuol dire ${what}.`)) return;
     await this.stockRpc('undo_move', { p_id: m.id }, 'Movimento annullato: ' + what.replace(/^togliere/, 'tolti').replace(/^rimettere/, 'rimessi') + '.');
+  }
+  // ── Finestre guidate ──────────────────────────────────────────────────
+  // Un passo alla volta: pick (articolo o vergine) → size → qty; Produci chiede anche il vergine.
+  // Le funzioni sheetAfter* sono pure: più passi nello stesso tocco non leggono uno stato vecchio.
+  openSheet(kind, patch) {
+    const base = { kind, target: kind === 'produce' ? 'finiti' : 'finiti', step: kind === 'scan' ? 'code' : 'pick',
+      product: '', size: '', blank: '', blankSize: '', qty: 1, query: '', note: '', code: '' };
+    this.setState({ sheet: { ...base, ...(patch || {}) }, sheetMsg: '', sheetBusy: false, lastDone: null });
+  }
+  closeSheet() { this.setState({ sheet: null, sheetMsg: '' }); }
+  sheetSet(patch) { this.setState(s => ({ sheet: s.sheet ? { ...s.sheet, ...patch } : s.sheet })); }
+  sheetSizesOf(sh) {
+    if (sh.target === 'vergini' && sh.kind !== 'produce') return this.blankSizesOf(sh.blank);
+    const p = this.getCatalog().find(x => x.id === sh.product);
+    return p && p.sizes && p.sizes.length ? p.sizes : [''];
+  }
+  // vergine proposto: quello dell'ultima produzione dello stesso articolo nel registro
+  sheetSuggestBlank(sh) {
+    if (sh.kind !== 'produce' || sh.blank) return sh;
+    const m = this.state.moves.find(x => x.kind === 'produzione' && x.product_id === sh.product && !x.undone_at && this.blankNames().includes(x.blank));
+    return m ? this.sheetAfterBlank(sh, m.blank) : sh;
+  }
+  sheetAfterBlank(sh, name) {
+    const sizes = this.blankSizesOf(name);
+    if (sh.kind === 'produce') {
+      const bs = sizes.includes(sh.size) ? sh.size : (sizes.length === 1 ? sizes[0] : '');
+      return { ...sh, blank: name, blankSize: bs, step: sizes.includes(bs) ? 'qty' : 'bsize' };
+    }
+    return sizes.length <= 1 ? { ...sh, blank: name, blankSize: sizes[0] || '', step: 'qty' } : { ...sh, blank: name, blankSize: '', step: 'size' };
+  }
+  sheetAfterProduct(sh, id) {
+    const p = this.getCatalog().find(x => x.id === id), sizes = p && p.sizes && p.sizes.length ? p.sizes : [''];
+    const next = { ...sh, product: id, size: '', query: '' };
+    return sizes.length === 1 ? this.sheetAfterSize(next, sizes[0]) : { ...next, step: 'size' };
+  }
+  sheetAfterSize(sh, z) {
+    if (sh.target === 'vergini' && sh.kind !== 'produce') return { ...sh, blankSize: z, step: 'qty' };
+    if (sh.kind === 'produce') {
+      const next = { ...sh, size: z, step: 'qty' };
+      if (sh.blank) return this.sheetAfterBlank(next, sh.blank);
+      const sug = this.sheetSuggestBlank(next);
+      return sug.blank ? sug : { ...next, step: 'blank' };
+    }
+    return { ...sh, size: z, step: 'qty' };
+  }
+  sheetPickProduct(id) { this.setState(s => ({ sheet: this.sheetAfterProduct(s.sheet, id), sheetMsg: '' })); }
+  sheetPickBlank(name) { this.setState(s => ({ sheet: this.sheetAfterBlank({ ...s.sheet, query: '' }, name), sheetMsg: '' })); }
+  sheetPickSize(z) { this.setState(s => ({ sheet: this.sheetAfterSize(s.sheet, z), sheetMsg: '' })); }
+  sheetPickBlankSize(z) { this.setState(s => ({ sheet: { ...s.sheet, blankSize: z, step: 'qty' } })); }
+  sheetQty(delta) { this.setState(s => ({ sheet: { ...s.sheet, qty: Math.max(1, (Math.floor(Number(s.sheet.qty)) || 1) + delta) } })); }
+  // movimento che l'azione deve aver scritto nel registro: serve ad Annulla
+  sheetMoveOf(sh, q) {
+    if (sh.kind === 'produce') return { kind: 'produzione', blank: sh.blank, blank_size: sh.blankSize, product_id: sh.product, size: sh.size, qty: q };
+    const v = sh.target === 'vergini';
+    if (sh.kind === 'load') return v ? { kind: 'carico', blank: sh.blank, blank_size: sh.blankSize, qty: q } : { kind: 'carico_finito', product_id: sh.product, size: sh.size, qty: q };
+    return v ? { kind: 'scarto_vergine', blank: sh.blank, blank_size: sh.blankSize, qty: q } : { kind: 'scarto_finito', product_id: sh.product, size: sh.size, qty: q };
+  }
+  async sheetSubmit() {
+    const sh = this.state.sheet;
+    if (!sh || this.state.sheetBusy) return;
+    const q = Math.max(1, Math.floor(Number(sh.qty)) || 1), v = sh.target === 'vergini' && sh.kind !== 'produce';
+    const prod = this.getCatalog().find(x => x.id === sh.product);
+    if ((!v && !prod) || ((v || sh.kind === 'produce') && !sh.blank)) return this.setState({ sheetMsg: 'Manca ' + (v || (prod && sh.kind === 'produce') ? 'il capo vergine' : "l'articolo") + '.' });
+    const [fn, args] = sh.kind === 'produce' ? ['produce_stock', { p_blank: sh.blank, p_blank_size: sh.blankSize, p_product: sh.product, p_size: sh.size, p_qty: q }]
+      : sh.kind === 'load' ? (v ? ['blank_add', { p_name: sh.blank, p_size: sh.blankSize, p_qty: q }] : ['add_stock', { p_id: sh.product, p_size: sh.size, p_delta: q }])
+      : ['scrap_stock', { p_kind: v ? 'vergine' : 'finito', p_key: v ? sh.blank : sh.product, p_size: v ? sh.blankSize : sh.size, p_qty: q, p_note: sh.note || '' }];
+    const blankQty = () => (this.state.blanks.find(b => b.name === sh.blank && b.size === sh.blankSize) || {}).qty || 0;
+    const p0 = prod ? this.stockOf(sh.product, sh.size) : 0, b0 = blankQty();
+    this.setState({ sheetBusy: true, sheetMsg: '' });
+    try {
+      const { error } = await window.__sb.rpc(fn, args);
+      if (error) throw error;
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      this.setState({ sheetBusy: false, sheetMsg: 'NON fatto: ' + (/vergini_insufficienti/.test(m) ? 'non ci sono abbastanza vergini (restano ' + b0 + ')'
+        : /insufficient/.test(m) ? 'non ci sono abbastanza pezzi' : /non_autorizzato|JWT/i.test(m) ? 'sessione scaduta, esci e rientra' : m) + '.' });
+      return;
+    }
+    // il registro dalla risposta: this.state.moves può non essere ancora aggiornato
+    const [fresh] = await Promise.all([this.loadBlanksFromDb(), this.loadStockFromDb()]);
+    const fin = p0 === Infinity ? 0 : p0, sign = sh.kind === 'scrap' ? -1 : 1;
+    const label = v ? sh.blank + (sh.blankSize ? ' ' + sh.blankSize : '') : prod.name + (sh.size ? ' ' + sh.size : '');
+    const text = (v ? `${label} ${b0} → ${b0 + sign * q}` : `${label} ${fin} → ${fin + sign * q}`)
+      + (sh.kind === 'produce' ? ` · vergine ${b0} → ${b0 - q}` : '');
+    const want = this.sheetMoveOf(sh, q), m = (Array.isArray(fresh) ? fresh : this.state.moves)[0];
+    const same = m && !m.undone_at && Object.keys(want).every(k => String(m[k] == null ? '' : m[k]) === String(want[k] == null ? '' : want[k]));
+    this.setState({ sheet: null, sheetBusy: false, lastDone: { text, moveId: same ? m.id : null } });
+  }
+  async undoLastDone() {
+    const d = this.state.lastDone;
+    if (!d || !d.moveId || this._undoing === d.moveId) return;
+    this._undoing = d.moveId;   // doppio tocco: un solo annullamento
+    try {
+      const { error } = await window.__sb.rpc('undo_move', { p_id: d.moveId });
+      if (error) throw error;
+      this.setState({ lastDone: null });
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      this.setState({ lastDone: { text: 'Annulla NON riuscito: ' + (/gia_annullato/.test(m) ? 'era già annullato'
+        : /insufficient/.test(m) ? 'quei pezzi non ci sono più (venduti o usati)' : /non_autorizzato|JWT/i.test(m) ? 'sessione scaduta, esci e rientra' : m) + '.', moveId: null } });
+    }
+    this._undoing = null;
+    await Promise.all([this.loadBlanksFromDb(), this.loadStockFromDb()]);
+  }
+  sheetScan(text) {
+    const hit = this.resolveScan(text);
+    if (!hit) {
+      const clean = this.scanClean(text);
+      return this.setState(s => ({ sheet: { ...s.sheet, code: text }, sheetMsg: clean.length >= 5 ? 'Codice sconosciuto: ' + clean.slice(-7) + '.' : '' }));
+    }
+    this.setState(s => ({ sheet: { ...(s.sheet || {}), kind: 'scan', step: 'choose', product: hit.id, size: hit.size, code: '' }, sheetMsg: '' }));
+  }
+  sheetScanChoice(what) {
+    const sh = this.state.sheet, p = sh && this.getCatalog().find(x => x.id === sh.product);
+    if (!p) return;
+    if (what === 'vendi') {
+      this.setState(s => ({ sheet: null, counter: { ...s.counter, lines: this.counterAddScan(s.counter.lines, sh.product, sh.size) },
+        scanMsg: { ...s.scanMsg, banco: '+1 ' + p.name + (sh.size ? ' ' + sh.size : '') } }));
+      return this.goArea('ordini', 'banco');
+    }
+    const base = { kind: what === 'produci' ? 'produce' : 'load', target: 'finiti', step: 'pick', product: '', size: '', blank: '', blankSize: '', qty: 1, query: '', note: '', code: '' };
+    this.setState({ sheet: this.sheetAfterSize({ ...base, product: sh.product }, sh.size), sheetMsg: '' });
+  }
+  sheetVals() {
+    const sh = this.state.sheet;
+    if (!sh) return { sheetOpen: false };
+    const v = sh.target === 'vergini' && sh.kind !== 'produce', prod = this.getCatalog().find(x => x.id === sh.product);
+    const KIND = { produce: 'Produci', load: 'Carica pezzi', scrap: 'Scarta pezzi', scan: 'Scansiona' }[sh.kind];
+    const STEP = { pick: v ? 'scegli il capo vergine' : "scegli l'articolo", size: v ? 'taglia del vergine' : 'taglia · pronti adesso', blank: 'da quale vergine', bsize: 'taglia del vergine', qty: 'quanti pezzi', code: 'leggi l\'etichetta', choose: 'cosa vuoi fare' }[sh.step];
+    const pickBlanks = sh.step === 'blank' || (sh.step === 'pick' && v);
+    const sizes = sh.step === 'bsize' ? this.blankSizesOf(sh.blank) : this.sheetSizesOf(sh);
+    const bq = (name, z) => (this.state.blanks.find(b => b.name === name && b.size === z) || {}).qty || 0;
+    const on = { background: 'var(--color-accent)', color: 'var(--color-bg)' }, off = { background: 'transparent', color: 'var(--color-text)' };
+    const prev = { size: 'pick', blank: (prod && this.sheetSizesOf(sh).length > 1) ? 'size' : 'pick', bsize: 'blank', qty: sh.kind === 'produce' ? 'blank' : (this.sheetSizesOf(sh).length > 1 ? 'size' : 'pick'), choose: 'code' }[sh.step];
+    return {
+      sheetOpen: true, sheetBusy: this.state.sheetBusy, sheetMsg: this.state.sheetMsg,
+      sheetTitle: KIND + ' · ' + STEP,
+      sheetHeading: v ? (sh.blank ? sh.blank + (sh.blankSize ? ' · ' + sh.blankSize : '') : '') : (prod ? prod.name + (sh.size ? ' · ' + sh.size : '') : ''),
+      sheetShowTarget: (sh.kind === 'load' || sh.kind === 'scrap') && sh.step === 'pick',
+      sheetTargets: [['finiti', 'Articoli finiti'], ['vergini', 'Capi vergini']].map(([t, label]) => ({ label, style: sh.target === t ? on : off,
+        select: () => this.setState({ sheet: { ...sh, target: t, product: '', size: '', blank: '', blankSize: '', query: '' }, sheetMsg: '' }) })),
+      sheetIsPick: sh.step === 'pick' || sh.step === 'blank',
+      sheetPickPlaceholder: pickBlanks ? 'cerca il capo vergine…' : 'cerca articolo (nome o numero)…',
+      sheetQuery: sh.query, onSheetQuery: (e) => this.sheetSet({ query: e.target.value }),
+      sheetPickResults: pickBlanks
+        ? this.blankNames().filter(n => this.stockMatches(n, sh.query)).slice(0, 8).map(n => ({ label: n,
+            sub: this.state.blanks.filter(b => b.name === n).reduce((a, b) => a + b.qty, 0) + ' pz', pick: () => this.sheetPickBlank(n) }))
+        : this.produceProductList(sh.query).slice(0, 8).map(p => ({ label: (p.sortOrder ? p.sortOrder + '. ' : '') + p.name,
+            sub: this.state.stock[p.id] ? (p.sizes && p.sizes.length ? p.sizes : ['']).reduce((a, z) => a + Math.max(0, this.stockOf(p.id, z)), 0) + ' pronti' : '', pick: () => this.sheetPickProduct(p.id) })),
+      sheetIsSize: sh.step === 'size' || sh.step === 'bsize',
+      sheetSizeHint: sh.step === 'bsize' || v ? 'Taglia del vergine · pezzi rimasti' : 'Taglia · pronti adesso',
+      sheetSizes: sizes.map(z => {
+        const n = sh.step === 'bsize' || v ? bq(sh.blank, z) : (this.state.stock[sh.product] ? this.stockOf(sh.product, z) : null);
+        return { label: z || 'Unica', qty: n == null ? '' : String(n), qtyStyle: n != null && n < 0 ? 'color:var(--color-brand-red);' : '',
+          style: '', pick: () => (sh.step === 'bsize' ? this.sheetPickBlankSize(z) : this.sheetPickSize(z)) };
+      }),
+      sheetIsQty: sh.step === 'qty',
+      sheetShowBlank: sh.kind === 'produce' && !!sh.blank,
+      sheetBlankLabel: sh.blank + (sh.blankSize ? ' · ' + sh.blankSize : ''), sheetBlankLeft: bq(sh.blank, sh.blankSize),
+      sheetChangeBlank: () => this.sheetSet({ step: 'blank', blank: '', blankSize: '', query: '' }),
+      sheetIsScrap: sh.kind === 'scrap', sheetNote: sh.note, onSheetNote: (e) => this.sheetSet({ note: e.target.value }),
+      sheetQtyValue: String(sh.qty), onSheetQty: (e) => this.sheetSet({ qty: e.target.value }),   // si corregge solo all'invio
+      sheetMinus: () => this.sheetQty(-1), sheetPlus: () => this.sheetQty(+1),
+      sheetSubmitLabel: { produce: 'Produci ', load: 'Carica ', scrap: 'Scarta ' }[sh.kind] + Math.max(1, Math.floor(Number(sh.qty)) || 1),
+      sheetSubmit: () => this.sheetSubmit(),
+      sheetIsCode: sh.step === 'code', sheetCode: sh.code || '', onSheetCode: (e) => this.sheetScan(e.target.value),
+      sheetCamera: () => this.openCamera('home'),
+      sheetIsChoose: sh.step === 'choose',
+      sheetChooseInfo: prod ? (sh.size ? 'Taglia ' + sh.size + ' · ' : '') + 'pronti ' + (this.state.stock[prod.id] ? this.stockOf(prod.id, sh.size) : '—') : '',
+      sheetVendi: () => this.sheetScanChoice('vendi'), sheetProduci: () => this.sheetScanChoice('produci'), sheetCarica: () => this.sheetScanChoice('carica'),
+      sheetBackLabel: prev ? 'Indietro' : 'Chiudi',
+      sheetBack: () => (prev ? this.setState({ sheet: { ...sh, step: prev }, sheetMsg: '' }) : this.closeSheet()),
+    };
   }
   produceProductList(q = this.state.produceProductQuery) {
     return this.sortCatalog(this.getCatalog()).filter(p => this.stockMatches([p.sortOrder, p.name, p.collection, p.kicker].join(' '), q));
@@ -3853,7 +4122,7 @@ class Component extends DCLogic {
       if (error) throw error;
       const discountOk = discount > 0 ? (await this.saveSettingNow('discount:' + code, String(discount))) !== false : true;
       await Promise.all([this.loadStockFromDb(), this.loadOrdersFromDb()]);
-      this.setState({ counter: { lines: [{ product: '', size: '', qty: '1' }], incasso: '' }, counterQuery: '',
+      this.setState({ lastDone: null, counter: { lines: [{ product: '', size: '', qty: '1' }], incasso: '' }, counterQuery: '',
         counterMsg: discountOk ? `Registrata: € ${this.money(net)} ${method === 'contanti' ? 'in contanti' : 'elettronico'}.`
           : `Vendita registrata a € ${this.money(total)}, ma lo sconto NON salvato: riscrivilo nei Dettagli dell'ordine ${code}.`,
         counterMsgOk: discountOk });
@@ -4415,6 +4684,7 @@ class Component extends DCLogic {
       scanMsg: { ...s.scanMsg, banco: '+1 ' + p.name + (size ? ' ' + size : '') } }));
   }
   onScanText(where, text) {
+    if (where === 'home') return this.sheetScan(text);
     const hit = this.resolveScan(text);
     if (!hit) {
       const clean = this.scanClean(text);
@@ -4450,7 +4720,7 @@ class Component extends DCLogic {
   }
   // Riquadro fotocamera fatto a mano, fuori da React: i fotogrammi restano nella pagina.
   async openCamera(where) {
-    const say = m => this.setState(s => ({ scanMsg: { ...s.scanMsg, [where]: m } }));
+    const say = m => this.setState(s => (where === 'home' ? { sheetMsg: m } : { scanMsg: { ...s.scanMsg, [where]: m } }));
     const noCam = 'Fotocamera non disponibile o permesso negato: usa il lettore o scrivi il codice.';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return say(noCam);
     let detect;
@@ -4971,6 +5241,11 @@ class Component extends DCLogic {
           style: on ? 'color:var(--color-accent);font-weight:700;' : 'color:color-mix(in srgb, var(--color-text) 55%, transparent);' };
       }),
       isAreaHome: this.state.adminArea === 'home',
+      hasLastDone: !!this.state.lastDone, lastDoneText: (this.state.lastDone || {}).text || '',
+      lastDoneCanUndo: !!(this.state.lastDone && this.state.lastDone.moveId),
+      undoLastDone: () => this.undoLastDone(), closeLastDone: () => this.setState({ lastDone: null }),
+      openScrapSheet: () => this.openSheet('scrap'), openLoadSheet: () => this.openSheet('load'),
+      ...this.sheetVals(),
       ...(() => {
         const d = this.dashCounts(), cash = this.collectedByMethod(), clean = { stockSearch: '', adminCollection: '*', adminCategory: '*' };
         const red = n => n > 0 ? 'color:var(--color-brand-red);' : '';
@@ -4978,9 +5253,10 @@ class Component extends DCLogic {
           dashShowEvent: !!this.singleEvent(),
           dashEventName: (this.state.events.find(e => e.id === this.singleEvent()) || {}).name || '',
           dashSell: () => this.dashJump('ordini', 'banco'),
-          dashProduce: () => this.dashJump('magazzino', 'magazzino', { ...clean, stockOnly: '*' }, 'produci'),
-          dashLoad: () => this.dashJump('magazzino', 'magazzino', { ...clean, stockOnly: '*' }, 'vergini'),
-          dashScan: () => { this.goArea('magazzino', 'magazzino'); this.openCamera('magazzino'); },
+          dashProduce: () => this.openSheet('produce'),
+          dashLoad: () => this.openSheet('load'),
+          dashGoBlanks: () => this.dashJump('magazzino', 'magazzino', { ...clean, stockOnly: '*' }, 'vergini'),
+          dashScan: () => this.openSheet('scan'),
           dashNewInquiries: d.newInquiries, dashNewInquiriesStyle: red(d.newInquiries), dashGoInquiries: () => this.goArea('ordini', 'richieste'),
           dashToPay: d.toPay, dashToPayStyle: red(d.toPay), dashGoToPay: () => this.goArea('ordini', 'ordini', { orderFilter: 'pending', orderSource: 'online' }),
           dashOwed: d.owedPieces, dashOwedStyle: red(d.owedPieces), dashGoOwed: () => this.goArea('magazzino', 'magazzino', { ...clean, stockOnly: 'owed' }),
@@ -5278,12 +5554,12 @@ class Component extends DCLogic {
         const prod = this.getCatalog().find(x => x.id === m.product_id);
         const pName = (prod ? prod.name : (m.product_id || '')) + (m.size ? ' ' + m.size : '');
         const bName = (m.blank || '') + (m.blank_size ? ' ' + m.blank_size : '');
-        const kinds = { carico: 'Carico vergini', produzione: 'Produzione', scarto_vergine: 'Scarto vergine', scarto_finito: 'Scarto finito' };
+        const kinds = { carico: 'Carico vergini', produzione: 'Produzione', scarto_vergine: 'Scarto vergine', scarto_finito: 'Scarto finito', carico_finito: 'Carico finiti' };
         return {
           when: new Date(m.at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
           kind: kinds[m.kind] || m.kind,
           kindStyle: /^scarto/.test(m.kind) ? 'color:var(--color-brand-red);' : '',
-          what: m.kind === 'produzione' ? bName + ' → ' + pName : (m.kind === 'scarto_finito' ? pName : bName),
+          what: m.kind === 'produzione' ? bName + ' → ' + pName : (m.kind === 'scarto_finito' || m.kind === 'carico_finito' ? pName : bName),
           qty: m.qty,
           note: m.note || '',
           who: String(m.by_email || '').split('@')[0],
