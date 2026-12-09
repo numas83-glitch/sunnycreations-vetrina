@@ -1341,6 +1341,13 @@
                 <div>
                   <div style="font-weight:600;">{{ cl.name }}</div>
                   <div class="text-muted" style="font-size:12px;">{{ cl.countLabel }}</div>
+                  <sc-if value="{{ cl.showEvent }}" hint-placeholder-val="{{ true }}">
+                    <select class="input" style="margin-top:4px;font-size:12px;max-width:220px;" aria-label="Evento della collezione" value="{{ cl.eventId }}" onChange="{{ cl.onEvent }}">
+                      <sc-for list="{{ cl.eventOptions }}" as="eo" hint-placeholder-count="2">
+                        <option value="{{ eo.id }}">{{ eo.label }}</option>
+                      </sc-for>
+                    </select>
+                  </sc-if>
                 </div>
                 <div style="display:flex;gap:var(--space-2);align-items:center;">
                   <button type="button" class="btn btn-ghost" style="padding-left:8px;padding-right:8px;" disabled="{{ cl.upDisabled }}" onClick="{{ cl.up }}" title="Sposta più su: il cliente la vede prima">↑</button>
@@ -1470,12 +1477,12 @@
           <p><em>Duplica</em> apre una scheda nuova già compilata come quella di partenza — foto, prezzo, variante, collezione — con "(copia)" nel nome. Cambi quello che serve e salvi: è il modo rapido per lo stesso oggetto in più colori, o per la versione bambino di una maglietta. Le giacenze non si copiano: il prodotto nuovo parte senza.</p>
           <p><em>Elimina</em> lo cancella davvero, con le sue giacenze e le sue foto, e chiede conferma due volte. Gli <strong>ordini già ricevuti non cambiano</strong>: conservano nome, taglia e prezzo di allora, perché sono scritti dentro l'ordine e non letti dal catalogo. Se l'articolo compare in ordini passati te lo dice prima, così scegli consapevolmente.</p>
           <p><strong>La scelta non deve per forza essere una taglia.</strong> Nel modulo dell'articolo decidi come si chiama: Taglia per i vestiti, <em>Colore</em> per un asciugamano in più tinte, <em>Modello</em> per un portachiavi. I valori li scrivi tu separati da virgola, e le giacenze restano separate per ognuno. Così un asciugamano in cinque colori resta <strong>un solo prodotto</strong>, con una foto e un prezzo, invece di cinque schede da tenere allineate.</p>
-          <p>La <strong>collezione</strong> raggruppa gli articoli per occasione — "WKSF 2026", "Natale 2026". A evento finito, dal riquadro delle collezioni, <em>Nascondi tutti</em> li spegne in un colpo. Restano qui con foto, prezzi e giacenze, e l'anno dopo li riaccendi. Con le frecce <strong>↑ ↓</strong> dello stesso riquadro decidi quale collezione il cliente vede per prima in vetrina e nella pagina preordini; le collezioni mai spostate restano in ordine di nome.</p>
+          <p>La <strong>collezione</strong> raggruppa gli articoli per occasione — "WKSF 2026", "Natale 2026". Ogni collezione appartiene a un <strong>evento</strong>: il menu sotto il nome nel riquadro delle collezioni lo propone dal nome (WKSF 2026 → WKSF European Championship 2026) e puoi cambiarlo, o scegliere <em>Nessun evento</em>. Quando <em>chiudi</em> un evento la pagina ti chiede se nascondere i suoi articoli (spariscono da vetrina e preordini) o lasciarli visibili: in quel caso vanno <strong>in fondo al catalogo</strong>, dopo quelli degli eventi in corso. <em>Nascondi tutti</em> / <em>Mostra tutti</em> li spengono e riaccendono quando vuoi; restano qui con foto, prezzi e giacenze. Con le frecce <strong>↑ ↓</strong> dello stesso riquadro (fra le collezioni di eventi in corso) decidi quale collezione il cliente vede per prima in vetrina e nella pagina preordini; le collezioni mai spostate restano in ordine di nome.</p>
           <p>Ogni articolo ha un <strong>numero</strong>: un progressivo che si assegna da solo quando lo crei o lo duplichi (il prossimo libero nella sua collezione) e che <strong>riparte da 1 per ogni collezione</strong>. Nel catalogo gli articoli stanno raggruppati per collezione e, dentro, in ordine di numero; lo stesso numero compare nel riepilogo produzione e nel magazzino, così al telefono o al banco basta dire "il 3". Se sposti un articolo in un'altra collezione prende il primo numero libero di quella; se dopo qualche cancellazione restano dei buchi, <em>Rinumera</em> nel riquadro della collezione rimette 1, 2, 3… senza cambiare l'ordine.</p>
 
           <h4>Eventi</h4>
           <p>Ogni ordine appartiene a un evento, e il menù in cima a questa pagina filtra <strong>ordini, totali e contabilità insieme</strong>: i numeri parlano sempre dello stesso periodo.</p>
-          <p>Più eventi possono essere <strong>in corso insieme</strong> — la manifestazione e i lavoretti ordinari, o due gare vicine. Li apri e li chiudi con <em>Apri</em> / <em>Chiudi</em> in <em>Altro → Impostazioni</em>; quando ne sono aperti più d'uno, il menù in alto offre anche la voce <em>Tutti gli eventi in corso</em>. Finita una manifestazione premi <em>Chiudi</em>: non si cancella niente, cambiando voce nel menù ritrovi tutto.</p>
+          <p>Più eventi possono essere <strong>in corso insieme</strong> — la manifestazione e i lavoretti ordinari, o due gare vicine. Li apri e li chiudi con <em>Apri</em> / <em>Chiudi</em> in <em>Altro → Impostazioni</em>; quando ne sono aperti più d'uno, il menù in alto offre anche la voce <em>Tutti gli eventi in corso</em>. Finita una manifestazione premi <em>Chiudi</em>: non si cancella niente, cambiando voce nel menù ritrovi tutto. Se l'evento ha delle collezioni ti chiede se nascondere i loro articoli o lasciarli in fondo al catalogo.</p>
           <p>Il <strong>logo</strong> che carichi sull'evento compare in testata al sito finché quell'evento è in corso. Con più eventi aperti la vetrina mostra il logo del marchio e, sotto il titolo, un'etichetta per ogni evento col suo logo; chi arriva da un invito vede invece il nome e il logo dell'evento a cui è stato invitato.</p>
 
           <h4>Impostazioni</h4>
@@ -2460,6 +2467,7 @@ class Component extends DCLogic {
       // quelli in corso insieme. Nessuno: tutto.
       const dflt = current.length === 1 ? current[0].id : (current.length > 1 ? 'in-corso' : 'tutti');
       this.setState(s => ({ events, adminEvent: s.adminEvent || dflt }));
+      this.setState(s => ({ catalog: this.sortCatalog(s.catalog) }));   // le collezioni di eventi chiusi vanno in fondo
     } catch (e) {}
   }
   // Gli eventi "in corso" possono essere più d'uno: la manifestazione e i
@@ -2586,8 +2594,32 @@ class Component extends DCLogic {
       return Array.isArray(v) ? v.map(String) : [];
     } catch (e) { return []; }
   }
+  // Ogni collezione appartiene a un evento: scelto a mano nel riquadro Collezioni
+  // (impostazione collection_event, '' = nessuno) o, se mai scelto, proposto dal nome.
+  collectionEventMap() {
+    try { const v = JSON.parse(this.state.settings.collection_event || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+    catch (e) { return {}; }
+  }
+  collectionEvent(c) {
+    if (!c) return '';
+    const m = this.collectionEventMap();
+    if (Object.prototype.hasOwnProperty.call(m, c)) return String(m[c] || '');
+    const ev = this.state.events.find(e => this.stockMatches(e.name, c));
+    return ev ? ev.id : '';
+  }
+  collectionClosed(c) {
+    const id = this.collectionEvent(c), ev = id && this.state.events.find(e => e.id === id);
+    return !!(ev && !ev.isCurrent);
+  }
+  async setCollectionEvent(c, id) {
+    await this.saveSettingNow('collection_event', JSON.stringify({ ...this.collectionEventMap(), [c]: id || '' }));
+    this.setState(s => ({ catalog: this.sortCatalog(s.catalog) }));
+  }
   compareCollections(a, b) {
     if (a === b) return 0;
+    // le collezioni di un evento chiuso stanno in fondo, dopo tutto il resto
+    const ca = this.collectionClosed(a), cb = this.collectionClosed(b);
+    if (ca !== cb) return ca ? 1 : -1;
     if (!a) return 1;
     if (!b) return -1;
     const ord = this.collectionOrder();
@@ -3500,11 +3532,11 @@ class Component extends DCLogic {
   }
   // Il senso di tutto questo: a evento finito si spegne il gruppo in un
   // colpo, e resta acceso solo quello che vuoi mostrare adesso.
-  async setCollectionActive(collection, active) {
+  async setCollectionActive(collection, active, ask = true) {
     const nomi = this.getCatalog().filter(p => (p.collection || '') === collection);
     if (!nomi.length) return;
     const verbo = active ? 'Rimettere in catalogo' : 'Togliere dal catalogo';
-    if (!window.confirm(`${verbo} tutti i ${nomi.length} articoli di "${collection || 'senza collezione'}"?`)) return;
+    if (ask && !window.confirm(`${verbo} tutti i ${nomi.length} articoli di "${collection || 'senza collezione'}"?`)) return;
     try {
       const q = window.__sb.from('products').update({ active });
       const { error } = collection
@@ -3637,9 +3669,18 @@ class Component extends DCLogic {
       const { error } = await window.__sb.rpc('set_event_open', { p_id: id, p_open: !!open });
       if (error) throw error;
       await this.loadEventsFromDb();
-      return;
-    } catch (e) {}
-    this.setState(s => ({ events: s.events.map(e => e.id === id ? { ...e, isCurrent: !!open } : e) }));
+    } catch (e) {
+      this.setState(s => ({ events: s.events.map(e => e.id === id ? { ...e, isCurrent: !!open } : e) }));
+    }
+    if (open) return;
+    // le collezioni dell'evento con articoli ancora in vetrina
+    const cols = this.sortedCollectionKeys().filter(c => c && this.collectionEvent(c) === id &&
+      this.getCatalog().some(p => (p.collection || '') === c && p.active !== false));
+    if (!cols.length) return;
+    const ev = this.state.events.find(e => e.id === id), n = this.getCatalog().filter(p => cols.includes(p.collection || '') && p.active !== false).length;
+    if (window.confirm(`Hai chiuso «${ev ? ev.name : id}». Nascondere anche i suoi ${n} articoli (${cols.join(', ')})?\n\nOK = spariscono da vetrina e preordini (restano qui, li riaccendi con «Mostra tutti»).\nAnnulla = restano visibili, in fondo al catalogo.`)) {
+      for (const c of cols) await this.setCollectionActive(c, false, false);
+    } else this.setState(s => ({ catalog: this.sortCatalog(s.catalog) }));
   }
   // Cancellazione definitiva: due conferme, e le giacenze non si toccano —
   // la merce di un evento chiuso è stata consegnata.
@@ -5579,14 +5620,18 @@ class Component extends DCLogic {
           g.tot++; if (p.active !== false) g.attivi++;
         });
         gruppi.sort((a, b) => this.compareCollections(a.key, b.key));
-        const nonVuote = gruppi.filter(g => g.key).length;
+        const aperte = gruppi.filter(g => g.key && !this.collectionClosed(g.key)).length;   // le frecce valgono fra queste
         return gruppi.map((g, i) => ({
           name: g.name,
-          countLabel: g.attivi + ' su ' + g.tot + ' in catalogo',
+          countLabel: g.attivi + ' su ' + g.tot + ' in catalogo' + (this.collectionClosed(g.key) && g.attivi ? ' · evento chiuso: in fondo al catalogo' : ''),
           allOff: g.attivi === 0,
           style: g.attivi === 0 ? 'opacity:.55;' : '',
-          upDisabled: !g.key || i === 0,
-          downDisabled: !g.key || i >= nonVuote - 1,
+          showEvent: !!g.key,
+          eventId: this.collectionEvent(g.key),
+          eventOptions: [{ id: '', label: 'Nessun evento' }].concat(this.state.events.map(e => ({ id: e.id, label: e.name + (e.isCurrent ? '' : ' (chiuso)') }))),
+          onEvent: (e) => this.setCollectionEvent(g.key, e.target.value),
+          upDisabled: !g.key || this.collectionClosed(g.key) || i === 0,
+          downDisabled: !g.key || this.collectionClosed(g.key) || i >= aperte - 1,
           up: () => this.moveCollection(g.key, -1),
           down: () => this.moveCollection(g.key, +1),
           show: () => this.setCollectionActive(g.key, true),
