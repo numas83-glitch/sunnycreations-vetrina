@@ -103,7 +103,7 @@
     .stk-pm button { width: 44px; height: 44px; border: 1px solid var(--color-neutral-200); border-radius: 12px; background: #fff; font-size: 22px; cursor: pointer; color: var(--color-accent); }
     .stk-fab { position: fixed; left: 16px; bottom: 16px;   /* a sinistra: a destra ci sono i tasti − + delle righe */ z-index: 39; background: var(--color-accent); color: #fff; border: 0; border-radius: 999px; padding: 13px 18px; font: inherit; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; }
     @media (max-width: 600px) { .stk-fab { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } }
-    .done-box { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #e9f6ee; border: 1px solid var(--color-brand-green); border-radius: 12px; padding: 6px 10px; margin-bottom: var(--space-3); font-size: 14px; }
+    .done-box { position: sticky; top: 8px; z-index: 30; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #e9f6ee; border: 1px solid var(--color-brand-green); border-radius: 12px; padding: 6px 10px; margin-bottom: var(--space-3); font-size: 14px; }
     /* Barra admin a 5 voci: in alto da 600 px in su, fissa in basso sul telefono (si decide dalla larghezza). */
     .admin-nav { display: flex; gap: 4px; margin: var(--space-3) 0; border-bottom: 1px solid var(--color-neutral-200); }
     .admin-nav button { flex: 1; background: none; border: 0; padding: 8px 4px; font: inherit; font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
@@ -960,6 +960,9 @@
           <sc-if value="{{ moveFilterLabel }}" hint-placeholder-val="{{ false }}">
             <div style="margin-bottom:var(--space-2);"><button type="button" class="btn btn-secondary" aria-label="Mostra tutti i movimenti" onClick="{{ clearMoveFilter }}">Solo: {{ moveFilterLabel }} ✕</button></div>
           </sc-if>
+          <sc-if value="{{ noFilteredMoves }}" hint-placeholder-val="{{ false }}">
+            <p class="text-muted">Nessun movimento per «{{ moveFilterLabel }}».</p>
+          </sc-if>
           <sc-if value="{{ noMoves }}" hint-placeholder-val="{{ false }}">
             <p class="text-muted">Ancora nessun movimento: compaiono qui carichi, produzioni e scarti (gli ultimi 50).</p>
           </sc-if>
@@ -1432,9 +1435,9 @@
 
           <h4>Magazzino: finiti, vergini, registro</h4>
           <p>Il magazzino ha due piani. I <strong>capi vergini</strong> sono il materiale da personalizzare: la T-shirt sintetica bianca uomo, la cotone bambino, la tazza bianca… con le loro taglie. Le <strong>giacenze</strong> sono gli articoli finiti in vendita (il "Legendary Girevik" taglia L). Lo stesso capo vergine può diventare tanti articoli diversi.</p>
-          <p><strong>Una riga per taglia.</strong> Il Magazzino ha quattro sotto-schede: <em>Finiti</em> (gli articoli in vendita), <em>Vergini</em>, <em>Registro</em> ed <em>Etichette</em>. In Finiti e Vergini ogni articolo o capo è un gruppo con il nome e il totale dei pezzi, e sotto una riga per ogni taglia: il numero (rosso se è zero o negativo), il codice dell'etichetta in piccolo, e due tasti. <strong>−</strong> apre la finestra <em>Scarta</em> per quella taglia (ti chiede pezzi e motivo); <strong>+</strong> ti chiede se <em>Produci</em> (dai vergini) o <em>Carica</em> (pezzi già pronti), con articolo e taglia già scelti. Sui vergini + carica i pezzi arrivati. Il pulsante fisso <strong>＋ Produci / Carica</strong> in basso fa lo stesso partendo dalla ricerca dell'articolo. Ogni movimento finisce nel registro e si può annullare.</p>
+          <p><strong>Una riga per taglia.</strong> Il Magazzino ha quattro sotto-schede: <em>Finiti</em> (gli articoli in vendita), <em>Vergini</em>, <em>Registro</em> ed <em>Etichette</em>. In Finiti e Vergini ogni articolo o capo è un gruppo con il nome e il totale dei pezzi, e sotto una riga per ogni taglia: il numero (rosso se è zero o negativo, arancio se ne restano 1 o 2, uguale per finiti e vergini), il codice dell'etichetta in piccolo, e due tasti. <strong>−</strong> apre la finestra <em>Scarta</em> per quella taglia (ti chiede pezzi e motivo); <strong>+</strong> ti chiede se <em>Produci</em> (dai vergini) o <em>Carica</em> (pezzi già pronti), con articolo e taglia già scelti. Sui vergini + carica i pezzi arrivati. Il pulsante fisso <strong>＋ Produci / Carica</strong> in basso fa lo stesso partendo dalla ricerca dell'articolo. Ogni movimento finisce nel registro e si può annullare.</p>
           <p><strong>Il menu ⋯ del gruppo</strong> tiene le cose che servono di rado. Sugli articoli: <em>Aggiungi a tutte le taglie</em> (la stessa quantità su ogni taglia, nel registro), <em>Stampa etichette</em>, <em>Movimenti di questo articolo</em> (il registro filtrato), <em>Modifica articolo</em> e <strong>⚠️ Correggi inventario</strong>. Sui vergini: <em>Rinomina</em>, <em>Aggiungi taglia</em>, <em>Movimenti</em>, <em>Togli la taglia…</em> ed <em>Elimina capo</em>. In fondo alla scheda Vergini c'è <em>Nuovo capo vergine</em>: nome e taglie separate da virgola (vuoto = taglia unica).</p>
-          <p><strong>Correggi inventario</strong> serve solo quando conti i pezzi e il numero non torna: compaiono i campi per riscrivere il numero di ogni taglia, e <em>Tutte a</em> + <em>Imposta</em> per metterle tutte uguali. Non passa dal registro, per questo sta nel menu e ha l'avviso. Le taglie negative non si possono riscrivere: lì caricali con +. <em>Fine</em> chiude.</p>
+          <p><strong>Correggi inventario</strong> serve solo quando conti i pezzi e il numero non torna: compaiono i campi per riscrivere il numero di ogni taglia, e <em>Tutte a</em> + <em>Imposta</em> per metterle tutte uguali. Non passa dal registro, per questo sta nel menu e ha l'avviso. Le taglie negative non si possono riscrivere: lì caricali con +. Il controllo lo fa anche il database: se mentre correggi arriva un ordine online e la taglia diventa negativa, la correzione viene rifiutata e la pagina lo dice. <em>Fine</em> chiude.</p>
           <p><strong>Produci.</strong> Quando hai stampato dei pezzi: + sulla riga (o <em>Produci</em> nella Home) → scegli il vergine da cui sono usciti (è già proposto quello dell'ultima volta) → pezzi → <em>Produci</em>. I pezzi escono dai vergini ed entrano nell'articolo in un colpo solo; se i vergini non bastano non si muove niente.</p>
           <p><strong>Giacenze.</strong> Sono <strong>per taglia</strong> (o colore, modello…). Un articolo senza nessun numero impostato è considerato illimitato: la riga mostra «—» e solo +; dal primo carico comincia a contare.</p>
           <div class="card" style="border-left:4px solid var(--color-brand-red);padding:var(--space-4);margin:var(--space-3) 0;">
@@ -1442,7 +1445,7 @@
           </div>
           <p>Quando arriva un ordine le quantità scendono da sole. Se due persone ordinano l'ultimo pezzo nello stesso momento, il secondo ordine viene rifiutato: non si vende due volte la stessa cosa. Se un salvataggio non riesce (connessione, sessione scaduta) compare un avviso rosso e i numeri tornano a quelli veri del server.</p>
           <p><strong>Cercare.</strong> In cima a Finiti e Vergini il campo <em>Cerca</em> filtra la lista: più parole in qualsiasi ordine, maiuscole e accenti non contano. Accanto, <em>Disponibili</em> mostra solo ciò che ha pezzi pronti; <em>Da produrre</em> (solo Finiti) gli articoli con numeri negativi, la lista di lavoro; <em>Esauriti</em> quelli a zero; <em>Azzera filtri</em> rimette tutto. Valgono insieme alle schede Collezione e Categoria.</p>
-          <p><strong>Registro movimenti e Annulla.</strong> Nella sotto-scheda <em>Registro</em> c'è il registro degli ultimi 50 movimenti: carichi, produzioni, scarti, con chi li ha fatti. Se hai sbagliato (per esempio hai prodotto sulla maglia fluo invece che sulla bianca), premi <em>Annulla</em> su quella riga: i pezzi tornano dove erano e la riga resta barrata con scritto <em>annullato</em>. Poi rifai la produzione giusta. Una produzione non si annulla se quei pezzi servono già a coprire ordini ricevuti.</p>
+          <p><strong>Registro movimenti e Annulla.</strong> Nella sotto-scheda <em>Registro</em> c'è il registro degli ultimi 50 movimenti: carichi, produzioni, scarti, con chi li ha fatti. Se hai sbagliato (per esempio hai prodotto sulla maglia fluo invece che sulla bianca), premi <em>Annulla</em> su quella riga: i pezzi tornano dove erano e la riga resta barrata con scritto <em>annullato</em>. Poi rifai la produzione giusta. Una produzione non si annulla se quei pezzi servono già a coprire ordini ricevuti. Da <em>⋯ → Movimenti</em> di un articolo o di un vergine il registro mostra solo i suoi ultimi 50 movimenti, anche se sono vecchi; <em>Solo: … ✕</em> toglie il filtro.</p>
 
           <h4>Prodotti e Magazzino: schede per collezione e categoria</h4>
           <p>Quando gli articoli sono tanti, sopra l'elenco compaiono due file di schede: <strong>Collezione</strong> (WKSF 2026, Natale 2026…) e <strong>Categoria</strong> (Abbigliamento, Accessori, Idee regalo…). Si combinano: "WKSF 2026" + "Abbigliamento" mostra solo le magliette di quell'evento. Le stesse schede filtrano anche il Magazzino, e la scelta resta finché non la cambi.</p>
@@ -2024,7 +2027,6 @@ class Component extends DCLogic {
     productForm: null,   // null = nessuna scheda aperta
     productError: '',
     productBusy: false,
-    restock: {},
     stockMsg: '',        // avviso rosso del Magazzino quando un salvataggio non passa
     blanks: [],          // righe di blank_stock: { name, size, qty } (solo admin)
     moves: [],           // ultime righe di stock_moves
@@ -2035,7 +2037,6 @@ class Component extends DCLogic {
     blankMsg: '', blankMsgOk: true,
     newBlankName: '', newBlankSizes: '',
     stockSearch: '', stockOnly: '*',   // ricerca e filtro del Magazzino: '*' tutti, 'avail' disponibili, 'owed' da produrre, 'out' esauriti
-    produce: { product: '', size: '', blank: '', blankSize: '', qty: '' },
     counter: { lines: [{ product: '', size: '', qty: '1' }], incasso: '' },   // vendita al banco
     counterBusy: false, counterMsg: '', counterMsgOk: true, counterQuery: '',
     orderSource: 'tutti',   // filtro Ordini: tutti | online | banco
@@ -2044,10 +2045,8 @@ class Component extends DCLogic {
     labelMsg: '',
     labelCfg: (() => { const d = { format: 'l7159', dx: 0, dy: 0, startAt: 1 };
       try { const v = JSON.parse(localStorage.getItem('sunnycreations_label_cfg') || '{}'); return { ...d, format: v.format || d.format, dx: Number(v.dx) || 0, dy: Number(v.dy) || 0 }; } catch (e) { return d; } })(),
-    produceProductQuery: '', produceBlankQuery: '',   // ricerca nei menu di «Produci»
     soldOpen: {},        // schede aperte nel dettaglio venduti di Contabilità (id articolo: true)
     groupMenu: '', stockFix: '', moveFilter: null,   // Magazzino: menu ⋯ aperto ('p::id' | 'b::nome'), articolo in Correggi inventario, filtro del Registro
-    openGroups: {},      // schede aperte nel Magazzino: { 'b::nome vergine' | 'p::id articolo': true } — chiuse di base
     bulkStock: {},      // quantità da applicare a tutte le varianti di un prodotto      // { 'id::size': '3' } — contenuto dei campi "+"
     adminEmail: '',
     adminPassInput: '',
@@ -3019,6 +3018,7 @@ class Component extends DCLogic {
       ? { stockSearch: '', stockOnly: this.state.stockOnly === 'owed' && t === 'vergini' ? '*' : this.state.stockOnly } : {};
     this.setState(s => ({ moveFilter: null, groupMenu: '', stockFix: '', ...fresh, ...(patch || {}), adminArea: a.id, adminTab: t,
       lastTab: a.tabs.length ? { ...s.lastTab, [a.id]: t } : s.lastTab }));
+    if (this.state.moveFilter && !(patch && patch.moveFilter)) this.loadBlanksFromDb(null);   // il registro torna completo
   }
 
   async unlockAdmin() {
@@ -3208,11 +3208,16 @@ class Component extends DCLogic {
       return { stock };
     });
     try {
-      const { error } = await window.__sb.from('product_stock')
-        .upsert({ product_id: id, size: size || '', qty }, { onConflict: 'product_id,size' });
+      // set_stock rifiuta se nel database la taglia è negativa (un ordine arrivato nel frattempo)
+      const { error } = await window.__sb.rpc('set_stock', { p_id: id, p_size: size || '', p_qty: qty });
       if (error) throw error;
       this.setState({ stockMsg: '' });
-    } catch (e) { await this.stockSaveFailed(e); }
+    } catch (e) {
+      if (/pezzi_da_produrre/.test(String((e && e.message) || e))) {
+        await this.loadStockFromDb();
+        this.setState({ stockMsg: `NON corretto: «${size || 'Unica'}» ha appena ricevuto un ordine e ha pezzi da produrre, quindi non si riscrive. Qui sotto i numeri veri.` });
+      } else await this.stockSaveFailed(e);
+    }
   }
   // Il salvataggio non è passato (sessione scaduta, permessi, rete): la
   // pagina torna ai numeri del server e lo dice, invece di mostrare un
@@ -3224,29 +3229,6 @@ class Component extends DCLogic {
       stockMsg: 'Quantità NON salvata sul server' + (why ? ' (' + why + ')' : '') +
         ': qui sotto vedi i numeri che il database ha davvero. Riprova; se succede ancora, esci dall\'area riservata e rientra.',
     });
-  }
-  setRestockInput(id, size, value) {
-    this.setState(s => ({ restock: { ...s.restock, [`${id}::${size || ''}`]: value } }));
-  }
-  // Lo stato locale si aggiorna prima della chiamata, così la scheda funziona
-  // identica anche senza database raggiungibile.
-  async addStock(id, size) {
-    const key = `${id}::${size || ''}`;
-    const delta = Math.floor(Number(this.state.restock[key]) || 0);
-    if (!delta) return;
-    const current = this.stockOf(id, size);
-    const next = (current === Infinity ? 0 : current) + delta;
-    this.setState(s => {
-      const stock = { ...s.stock };
-      // come add_stock sul server: non sotto zero, ma i pezzi dovuti agli ordini (negativi) restano
-      stock[id] = { ...(stock[id] || {}), [size || '']: Math.max(Math.min(current === Infinity ? 0 : current, 0), next) };
-      return { stock, restock: { ...s.restock, [key]: '' } };
-    });
-    try {
-      const { error } = await window.__sb.rpc('add_stock', { p_id: id, p_size: size || '', p_delta: delta });
-      if (error) throw error;
-      this.setState({ stockMsg: '' });
-    } catch (e) { await this.stockSaveFailed(e); }
   }
 
   // ── Pannello prodotti ──────────────────────────────────────────────────
@@ -3691,7 +3673,7 @@ class Component extends DCLogic {
     this.setState(st => ({ bulkStock: { ...st.bulkStock, [id]: value } }));
   }
   // Impostare venti taglie una per una è il modo più veloce per sbagliarne una.
-  async applyBulkStock(id, modo) {
+  async applyBulkStock(id) {
     const grezzo = this.state.bulkStock[id];
     if (grezzo === '' || grezzo === undefined) return;
     const valore = Math.max(0, Math.floor(Number(grezzo) || 0));
@@ -3700,11 +3682,7 @@ class Component extends DCLogic {
     const varianti = (p.sizes && p.sizes.length) ? p.sizes : [''];
     // I valori si calcolano tutti da una fotografia dello stato di adesso:
     // leggendoli dentro al ciclo si rischia di sommare su numeri già cambiati.
-    const obiettivi = varianti.map(v => {
-      if (modo === 'imposta') return this.stockOf(id, v) < 0 ? null : { size: v, qty: valore };   // i negativi sono pezzi ordinati: mai riscritti
-      const attuale = this.stockOf(id, v);
-      return { size: v, qty: (attuale === Infinity ? 0 : attuale) + valore };
-    });
+    const obiettivi = varianti.map(v => this.stockOf(id, v) < 0 ? null : { size: v, qty: valore });   // i negativi sono pezzi ordinati: mai riscritti
     for (let i = 0; i < obiettivi.length; i++) {
       if (obiettivi[i]) await this.setStock(id, obiettivi[i].size, obiettivi[i].qty);
     }
@@ -3781,20 +3759,21 @@ class Component extends DCLogic {
     }
   }
   // ── Capi vergini, produzione, scarti ──────────────────────────────────
-  async loadBlanksFromDb() {
+  async loadBlanksFromDb(f = this.state.moveFilter) {   // f esplicito: lo stato può non essere ancora aggiornato
     try {
       const [b, m] = await Promise.all([
         window.__sb.from('blank_stock').select('name, size, qty').order('name').order('size'),
-        window.__sb.from('stock_moves').select('*').order('at', { ascending: false }).limit(50),
+        (() => { let q = window.__sb.from('stock_moves').select('*');
+          if (f) q = f.product ? q.eq('product_id', f.product) : q.eq('blank', f.blank);
+          return q.order('at', { ascending: false }).limit(50); })(),
       ]);
       if (!b.error && Array.isArray(b.data)) this.setState({ blanks: b.data.map(r => ({ name: r.name, size: r.size || '', qty: Number(r.qty) })) });
       if (!m.error && Array.isArray(m.data)) { this.setState({ moves: m.data }); return m.data; }
     } catch (e) {}
     return null;
   }
-  // Col filtro Disponibili le schede articolo partono aperte, finché non le chiudi.
-  groupOpen(key) { const v = this.state.openGroups[key]; return v === undefined ? (this.state.stockOnly === 'avail' && key.startsWith('p::')) : !!v; }
-  toggleGroup(key) { const open = this.groupOpen(key); this.setState(s => ({ openGroups: { ...s.openGroups, [key]: !open } })); }
+  // stessa regola su Finiti e Vergini: finito rosso, quasi finito arancio
+  stockQtyStyle(q) { return q <= 0 ? 'color:var(--color-brand-red);' : (q <= 2 ? 'color:#b26a00;' : ''); }
   blankNames() { return [...new Set(this.state.blanks.map(b => b.name))]; }
   // Ricerca del Magazzino: ogni parola scritta deve comparire (maiuscole e accenti non contano).
   stockMatches(text, query = this.state.stockSearch) {
@@ -3847,31 +3826,19 @@ class Component extends DCLogic {
     }
     this.setState({ newBlankName: '', newBlankSizes: '' });
   }
-  async loadBlank(name, size) {
-    const key = `c::${name}::${size}`, q = this.blankInQty(key);
-    if (q <= 0) return;
-    if (await this.stockRpc('blank_add', { p_name: name, p_size: size, p_qty: q }, `Caricati ${q} × ${name} ${size}.`)) this.setBlankIn(key, '');
-  }
-  async scrapPieces(kind, id, size, label) {
-    const key = `s::${kind}::${id}::${size}`, q = this.blankInQty(key);
-    if (q <= 0) return;
-    const note = window.prompt(`Scartare ${q} × ${label}? Scrivi il motivo (facoltativo) e conferma.`, 'difettoso');
-    if (note === null) return;
-    if (await this.stockRpc('scrap_stock', { p_kind: kind, p_key: id, p_size: size, p_qty: q, p_note: note },
-      `Scartati ${q} × ${label}.`)) this.setBlankIn(key, '');
-  }
   async renameBlank(name) {
+    this.setState({ groupMenu: '' });
     const v = window.prompt(`Nuovo nome per «${name}»:`, name);
     if (v === null || !v.trim() || v.trim() === name) return;
     const nv = v.trim();
     if (await this.stockRpc('blank_rename', { p_old: name, p_new: nv }, `Rinominato in «${nv}».`)) {
-      this.setState(s => ({ openGroups: { ...s.openGroups, ['b::' + nv]: true },
-        produce: s.produce.blank === name ? { ...s.produce, blank: nv } : s.produce }));
+      // rinominato
     } else if (/nome_esistente/.test(this.state.blankMsg)) {
       this.setState({ blankMsg: `NON rinominato: esiste già un capo «${nv}».` });
     }
   }
   async addBlankSize(name) {
+    this.setState({ groupMenu: '' });
     const v = window.prompt(`Taglie da aggiungere a «${name}» (separate da virgola):`, '');
     if (v === null) return;
     const sizes = v.split(',').map(x => x.trim()).filter(Boolean);
@@ -3918,11 +3885,17 @@ class Component extends DCLogic {
     const q = Math.floor(Number(v) || 0);
     if (v === null || q <= 0) return;
     this.setState({ groupMenu: '' });
-    for (const size of (p.sizes && p.sizes.length ? p.sizes : [''])) {
-      if (!(await this.stockRpc('add_stock', { p_id: id, p_size: size, p_delta: q }, `Aggiunti ${q} pezzi a ogni taglia di «${p.name}».`))) return;
+    const sizes = p.sizes && p.sizes.length ? p.sizes : [''], done = [];
+    for (const size of sizes) {
+      if (!(await this.stockRpc('add_stock', { p_id: id, p_size: size, p_delta: q }, `Aggiunti ${q} pezzi a ogni taglia di «${p.name}».`))) {
+        const rest = sizes.slice(done.length).map(z => z || 'Unica').join(', ');
+        this.setState(st => ({ blankMsg: st.blankMsg + (done.length ? ` Entrati su ${done.join(', ')}; NON su ${rest}.` : ` NON entrati su ${rest}.`) }));
+        return;
+      }
+      done.push(size || 'Unica');
     }
   }
-  showMovesOf(filter) { this.goArea('magazzino', 'registro', { moveFilter: filter }); }
+  showMovesOf(filter) { this.goArea('magazzino', 'registro', { moveFilter: filter }); this.loadBlanksFromDb(filter); }
   openSheet(kind, patch) {
     const base = { kind, target: kind === 'produce' ? 'finiti' : 'finiti', step: kind === 'scan' ? 'code' : 'pick',
       product: '', size: '', blank: '', blankSize: '', qty: 1, query: '', note: '', code: '' };
@@ -4098,28 +4071,10 @@ class Component extends DCLogic {
       sheetBack: () => (prev ? this.setState({ sheet: { ...sh, step: prev }, sheetMsg: '' }) : this.closeSheet()),
     };
   }
-  produceProductList(q = this.state.produceProductQuery) {
+  produceProductList(q = '') {
     return this.sortCatalog(this.getCatalog()).filter(p => this.stockMatches([p.sortOrder, p.name, p.collection, p.kicker].join(' '), q));
   }
-  produceBlankList(q = this.state.produceBlankQuery) { return this.blankNames().filter(n => this.stockMatches(n, q)); }
-  // Se la ricerca lascia una sola voce la seleziona subito: niente menu da aprire.
-  setProduceQuery(which, q) {
-    this.setState(which === 'product' ? { produceProductQuery: q } : { produceBlankQuery: q });
-    const hits = which === 'product' ? this.produceProductList(q).map(p => p.id) : this.produceBlankList(q);
-    if (q.trim() && hits.length === 1 && hits[0] !== this.state.produce[which]) this.setProduce({ [which]: hits[0] });
-  }
-  setProduce(patch) {
-    this.setState(s => {
-      const p = { ...s.produce, ...patch };
-      const prod = this.getCatalog().find(x => x.id === p.product);
-      const sizes = prod && prod.sizes && prod.sizes.length ? prod.sizes : [''];
-      if (!sizes.includes(p.size)) p.size = sizes[0];
-      // taglia del vergine: quella dell'articolo se il capo ce l'ha
-      const bs = s.blanks.filter(b => b.name === p.blank).map(b => b.size);
-      if ('product' in patch || 'size' in patch || 'blank' in patch) p.blankSize = bs.includes(p.size) ? p.size : (bs[0] || '');
-      return { produce: p };
-    });
-  }
+  produceBlankList(q = '') { return this.blankNames().filter(n => this.stockMatches(n, q)); }
   // ── Vendita al banco ──────────────────────────────────────────────────
   setCounterLine(i, patch) {
     this.setState(s => {
@@ -4170,22 +4125,13 @@ class Component extends DCLogic {
         counterMsgOk: discountOk });
     } catch (e) {
       const m = String((e && e.message) || e);
-      const why = /stock_insufficiente/.test(m) ? this.shortageMessage(e) + ' — se il pezzo c\'è, correggi la giacenza con Aggiungi nel Magazzino'
+      const why = /stock_insufficiente/.test(m) ? this.shortageMessage(e) + ' — se il pezzo c\'è, carica il pezzo con + nel Magazzino'
         : (/non_autorizzato|JWT/i.test(m) ? 'sessione scaduta, esci e rientra' : m);
       this.setState({ counterMsgOk: false, counterMsg: /fetch|network|load failed/i.test(m)
         ? 'Connessione persa: esito incerto. Ripremi lo stesso pulsante quando torna la rete (non si registra due volte), o guarda la lista Banco.'
         : 'Vendita NON registrata: ' + why + '.' });
     } finally {
       this.setState({ counterBusy: false });
-    }
-  }
-  async doProduce() {
-    const p = this.state.produce, q = Math.floor(Number(p.qty) || 0);
-    const prod = this.getCatalog().find(x => x.id === p.product);
-    if (!prod || !p.blank || q <= 0) { this.setState({ blankMsg: 'Scegli articolo, capo vergine e numero di pezzi.', blankMsgOk: false }); return; }
-    if (await this.stockRpc('produce_stock', { p_blank: p.blank, p_blank_size: p.blankSize, p_product: p.product, p_size: p.size, p_qty: q },
-      `Prodotti ${q} × ${prod.name}${p.size ? ' ' + p.size : ''}: tolti dai vergini «${p.blank}${p.blankSize ? ' ' + p.blankSize : ''}».`)) {
-      this.setState(s => ({ produce: { ...s.produce, qty: '' } }));
     }
   }
   async markPaid(code) {
@@ -4740,9 +4686,8 @@ class Component extends DCLogic {
         scanText: { ...s.scanText, banco: '' }, scanMsg: { ...s.scanMsg, banco: '+1 ' + label } }));
     } else {
       // via i filtri che lo nasconderebbero: «Aperto» deve vedersi
-      this.setState(s => ({ openGroups: { ...s.openGroups, ['p::' + hit.id]: true }, stockSearch: p.name, stockOnly: '*', adminCollection: '*', adminCategory: '*',
+      this.setState(s => ({ stockSearch: p.name, stockOnly: '*', adminCollection: '*', adminCategory: '*',
         scanText: { ...s.scanText, magazzino: '' }, scanMsg: { ...s.scanMsg, magazzino: 'Aperto: ' + label } }));
-      this.setProduce({ product: hit.id, size: hit.size });
     }
   }
   // Librerie lette prima di usarle (21/11/2026): nessuna chiamata di rete, lavorano solo in memoria.
@@ -5438,18 +5383,6 @@ class Component extends DCLogic {
         return {
           name: p.name,
           number: p.sortOrder ? p.sortOrder + '.' : '',
-          open: this.groupOpen('p::' + p.id),
-          arrow: this.groupOpen('p::' + p.id) ? '▾' : '▸',
-          toggle: () => this.toggleGroup('p::' + p.id),
-          ...(() => {
-            if (!known) return { summary: 'sempre disponibile', summaryStyle: 'color:color-mix(in srgb, var(--color-text) 55%, transparent);' };
-            const q = sizes.map(z => this.stockOf(p.id, z));
-            const disp = q.reduce((a, x) => a + Math.max(0, x), 0), owed = q.reduce((a, x) => a + Math.max(0, -x), 0);
-            return { summary: disp + ' disponibili' + (owed ? ' · ' + owed + ' da produrre per ordini' : ''),
-              summaryStyle: owed || !disp ? 'color:var(--color-brand-red);' : 'color:color-mix(in srgb, var(--color-text) 55%, transparent);' };
-          })(),
-          variantName: this.variantLabel(p.id),
-          unlimited: !known,
           total: known ? sizes.reduce((a, z) => a + Math.max(0, this.stockOf(p.id, z)), 0) + ' pz' : 'sempre disponibile',
           menuOpen: this.state.groupMenu === 'p::' + p.id,
           toggleMenu: () => this.setState(s => ({ groupMenu: s.groupMenu === 'p::' + p.id ? '' : 'p::' + p.id })),
@@ -5462,14 +5395,13 @@ class Component extends DCLogic {
           fixDone: () => this.setState({ stockFix: '' }),
           bulkValue: this.state.bulkStock[p.id] === undefined ? '' : this.state.bulkStock[p.id],
           onBulk: (e) => this.setBulkStock(p.id, e.target.value),
-          setAll: () => this.applyBulkStock(p.id, 'imposta'),
-          addAll: () => this.applyBulkStock(p.id, 'aggiungi'),
+          setAll: () => this.applyBulkStock(p.id),
           rows: sizes.map(size => {
             const qty = known ? this.stockOf(p.id, size) : 0;
             return {
               sizeLabel: size || 'Unica',
               qty: known ? qty : '—',
-              qtyStyle: known && qty <= 0 ? 'color:var(--color-brand-red);' : '',
+              qtyStyle: known ? this.stockQtyStyle(qty) : '',
               sub: !known ? '' : qty < 0 ? `${-qty} da produrre per ordini` : (this.scanCode(p.id, size) || ''),
               showMinus: known && qty > 0,
               minus: () => this.rowMinus('p', p.id, size),
@@ -5477,15 +5409,7 @@ class Component extends DCLogic {
               canFix: known ? qty >= 0 : true,
               showQty: !(this.state.stockFix === p.id && (known ? qty >= 0 : true)),   // in Correggi il numero sta già nel campo
               fixValue: known ? qty : '',
-              statusLabel: qty < 0 ? `esaurito · ${-qty} da produrre per ordini già ricevuti` : (qty === 0 ? 'esaurito' : (qty <= 2 ? 'sotto scorta' : '')),
-              statusStyle: qty <= 2 ? 'color:var(--color-brand-red);' : '',
               onQty: (e) => this.setStock(p.id, size, e.target.value),
-              restockValue: this.state.restock[`${p.id}::${size || ''}`] || '',
-              onRestock: (e) => this.setRestockInput(p.id, size, e.target.value),
-              add: () => this.addStock(p.id, size),
-              scrapValue: this.state.blankIn[`s::finito::${p.id}::${size}`] || '',
-              onScrapIn: (e) => this.setBlankIn(`s::finito::${p.id}::${size}`, e.target.value),
-              scrap: () => this.scrapPieces('finito', p.id, size, p.name + (size ? ' ' + size : '')),
             };
           }),
         };
@@ -5495,9 +5419,6 @@ class Component extends DCLogic {
       blankMsgStyle: (this.state.blankMsgOk ? 'color:var(--color-brand-green);' : 'color:var(--color-brand-red);') + 'font-size:13px;margin-bottom:var(--space-3);',
       blankGroups: this.stockFilteredBlanks().map(name => ({
         name,
-        open: !!this.state.openGroups['b::' + name],
-        arrow: this.state.openGroups['b::' + name] ? '▾' : '▸',
-        toggle: () => this.toggleGroup('b::' + name),
         rename: () => this.renameBlank(name),
         addSize: () => this.addBlankSize(name),
         remove: () => { this.setState({ groupMenu: '' }); this.deleteBlank(name, null); },
@@ -5505,61 +5426,22 @@ class Component extends DCLogic {
         toggleMenu: () => this.setState(s => ({ groupMenu: s.groupMenu === 'b::' + name ? '' : 'b::' + name })),
         moves: () => this.showMovesOf({ blank: name, label: name }),
         total: this.state.blanks.filter(b => b.name === name).reduce((a, b) => a + b.qty, 0) + ' pz',
-        summary: (() => { const r = this.state.blanks.filter(b => b.name === name); const t = r.reduce((a, b) => a + b.qty, 0);
-          return t + ' pezzi' + (r.length > 1 ? ' · ' + r.length + ' taglie' : ''); })(),
-        rows: this.state.blanks.filter(b => b.name === name).map(b => {
-          const ck = `c::${name}::${b.size}`, sk = `s::vergine::${name}::${b.size}`;
-          return {
+        rows: this.state.blanks.filter(b => b.name === name).map(b => ({
             sizeLabel: b.size || 'Unica',
             qty: b.qty,
-            qtyStyle: b.qty <= 2 ? 'color:var(--color-brand-red);' : '',
+            qtyStyle: this.stockQtyStyle(b.qty),
             showMinus: b.qty > 0,
             minus: () => this.rowMinus('b', name, b.size),
             plus: () => this.rowPlus('b', name, b.size),
-            loadValue: this.state.blankIn[ck] || '',
-            onLoadIn: (e) => this.setBlankIn(ck, e.target.value),
-            load: () => this.loadBlank(name, b.size),
-            scrapValue: this.state.blankIn[sk] || '',
-            onScrapIn: (e) => this.setBlankIn(sk, e.target.value),
-            scrap: () => this.scrapPieces('vergine', name, b.size, name + (b.size ? ' ' + b.size : '')),
-            removeSize: () => this.deleteBlank(name, b.size),
-          };
-        }),
+            removeSize: () => { this.setState({ groupMenu: '' }); this.deleteBlank(name, b.size); },
+        })),
       })),
-      hasBlanks: this.state.blanks.length > 0,
       noBlanks: this.state.blanks.length === 0,
       newBlankName: this.state.newBlankName,
       onNewBlankName: (e) => this.setState({ newBlankName: e.target.value }),
       newBlankSizes: this.state.newBlankSizes,
       onNewBlankSizes: (e) => this.setState({ newBlankSizes: e.target.value }),
       createBlank: () => this.createBlank(),
-      produceProduct: this.state.produce.product,
-      produceProductQuery: this.state.produceProductQuery,
-      onProduceProductQuery: (e) => this.setProduceQuery('product', e.target.value),
-      produceBlankQuery: this.state.produceBlankQuery,
-      onProduceBlankQuery: (e) => this.setProduceQuery('blank', e.target.value),
-      // la voce già scelta resta nel menu anche se la ricerca non la trova
-      produceProducts: (() => { const list = this.produceProductList(), cur = this.getCatalog().find(x => x.id === this.state.produce.product);
-        if (cur && !list.includes(cur)) list.unshift(cur);
-        const n = this.state.produceProductQuery.trim() ? list.length + ' trovati…' : 'Articolo…';
-        return [{ id: '', label: n }].concat(list.map(p => ({ id: p.id, label: (p.sortOrder ? p.sortOrder + '. ' : '') + p.name }))); })(),
-      onProduceProduct: (e) => this.setProduce({ product: e.target.value }),
-      produceHasSizes: (() => { const p = this.getCatalog().find(x => x.id === this.state.produce.product); return !!(p && p.sizes && p.sizes.length); })(),
-      produceSize: this.state.produce.size,
-      produceSizes: (() => { const p = this.getCatalog().find(x => x.id === this.state.produce.product); return (p && p.sizes || []).map(x => ({ id: x, label: x })); })(),
-      onProduceSize: (e) => this.setProduce({ size: e.target.value }),
-      produceBlank: this.state.produce.blank,
-      produceBlanks: (() => { const list = this.produceBlankList(), cur = this.state.produce.blank;
-        if (cur && !list.includes(cur)) list.unshift(cur);
-        const n = this.state.produceBlankQuery.trim() ? list.length + ' trovati…' : 'Capo vergine…';
-        return [{ id: '', label: n }].concat(list.map(x => ({ id: x, label: x }))); })(),
-      onProduceBlank: (e) => this.setProduce({ blank: e.target.value }),
-      produceBlankSize: this.state.produce.blankSize,
-      produceBlankSizes: this.state.blanks.filter(b => b.name === this.state.produce.blank).map(b => ({ id: b.size, label: (b.size || 'Unica') + ' (' + b.qty + ')' })),
-      onProduceBlankSize: (e) => this.setProduce({ blankSize: e.target.value }),
-      produceQty: this.state.produce.qty,
-      onProduceQty: (e) => this.setProduce({ qty: e.target.value }),
-      doProduce: () => this.doProduce(),
       collectedCashLabel: this.money(this.collectedByMethod().contanti),
       collectedCardLabel: this.money(this.collectedByMethod().elettronico),
       orderSources: [{ id: 'tutti', label: 'Tutti' }, { id: 'online', label: 'Online' }, { id: 'banco', label: 'Banco' }].map(f => ({
@@ -5624,10 +5506,10 @@ class Component extends DCLogic {
       sellCash: () => this.doCounterSale('contanti'),
       sellCard: () => this.doCounterSale('elettronico'),
       hasMoves: this.state.moves.length > 0,
-      noMoves: this.state.moves.length === 0,
-      // shortcut: filtra solo gli ultimi 50 movimenti caricati; se servono più vecchi, filtrare nella query
+      noMoves: this.state.moves.length === 0 && !this.state.moveFilter,
+      noFilteredMoves: !!this.state.moveFilter && this.state.moves.length === 0,
       moveFilterLabel: this.state.moveFilter ? this.state.moveFilter.label : '',
-      clearMoveFilter: () => this.setState({ moveFilter: null }),
+      clearMoveFilter: () => { this.setState({ moveFilter: null }); this.loadBlanksFromDb(null); },
       moveRows: this.state.moves.filter(m => { const f = this.state.moveFilter;
         return !f || (f.product ? m.product_id === f.product : m.blank === f.blank); }).map(m => {
         const prod = this.getCatalog().find(x => x.id === m.product_id);
