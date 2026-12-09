@@ -82,9 +82,27 @@
     .sheet-qty { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; margin-top: 4px; }
     .sheet-qty button { border: 1px solid var(--color-neutral-200); border-radius: 12px; background: #fff; font-size: 22px; padding: 8px; cursor: pointer; }
     .sheet-qty input { text-align: center; font-size: 20px; font-weight: 700; }
-    .sheet-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .sheet-three { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px; }
     .sheet-three button { background: var(--color-accent); color: #fff; border: 2px solid var(--color-accent); border-radius: 14px; padding: 14px 4px; font: inherit; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .sheet-three button.light { background: #fff; color: var(--color-accent); }
+    /* Magazzino a righe: una riga per taglia, − e + grandi, menu ⋯ sul gruppo, pulsante fisso */
+    .stk-list { padding-bottom: 72px; }   /* l'ultima riga non resta sotto il pulsante fisso */
+    .stk-group { border-bottom: 1px solid var(--color-neutral-200); margin-bottom: var(--space-2); }
+    .stk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: color-mix(in srgb, var(--color-accent) 6%, #fff); padding: 6px 8px; border-radius: 10px; font-size: 14px; }
+    .stk-dots { background: none; border: 0; font-size: 22px; line-height: 1; padding: 4px 10px; cursor: pointer; color: inherit; min-height: 40px; }
+    .stk-menu { display: flex; flex-direction: column; border: 1px solid var(--color-neutral-200); border-radius: 12px; margin: 4px 0; overflow: hidden; background: #fff; }
+    .stk-menu button { background: none; border: 0; border-top: 1px solid var(--color-neutral-200); padding: 11px 12px; text-align: left; font: inherit; cursor: pointer; color: inherit; }
+    .stk-menu button:first-child { border-top: 0; }
+    .stk-menu .w { color: var(--color-brand-red); } .stk-menu small { display: block; font-size: 12px; color: var(--color-neutral-500); }
+    .stk-fix { background: #fff7e0; border: 1px solid #8a6d00; border-radius: 12px; padding: 8px 10px; margin: 4px 0; font-size: 13px; }
+    .stk-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-top: 1px solid var(--color-neutral-100, #f0f0f0); }
+    .stk-row > div:first-child { flex: 1; min-width: 0; }
+    .stk-sub { font-size: 11px; color: var(--color-neutral-500); }
+    .stk-q { min-width: 36px; text-align: right; font-size: 17px; }
+    .stk-pm { display: flex; gap: 6px; justify-content: flex-end; width: 98px; }
+    .stk-pm button { width: 44px; height: 44px; border: 1px solid var(--color-neutral-200); border-radius: 12px; background: #fff; font-size: 22px; cursor: pointer; color: var(--color-accent); }
+    .stk-fab { position: fixed; left: 16px; bottom: 16px;   /* a sinistra: a destra ci sono i tasti − + delle righe */ z-index: 39; background: var(--color-accent); color: #fff; border: 0; border-radius: 999px; padding: 13px 18px; font: inherit; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; }
+    @media (max-width: 600px) { .stk-fab { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } }
     .done-box { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #e9f6ee; border: 1px solid var(--color-brand-green); border-radius: 12px; padding: 6px 10px; margin-bottom: var(--space-3); font-size: 14px; }
     /* Barra admin a 5 voci: in alto da 600 px in su, fissa in basso sul telefono (si decide dalla larghezza). */
     .admin-nav { display: flex; gap: 4px; margin: var(--space-3) 0; border-bottom: 1px solid var(--color-neutral-200); }
@@ -784,9 +802,13 @@
       </sc-if>
 
       <sc-if value="{{ isTabMagazzino }}" hint-placeholder-val="{{ false }}">
-        <div>
-          <div class="no-print-on-order" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:var(--space-4);">
-            <input class="input" type="search" style="flex:1 1 220px;max-width:360px;" placeholder="Cerca articolo o capo vergine…" aria-label="Cerca nel magazzino" value="{{ stockSearch }}" onChange="{{ onStockSearch }}">
+        <div class="no-print-on-order">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:var(--space-2);">
+            <input class="input" type="search" style="flex:1 1 200px;max-width:360px;" placeholder="Cerca articolo…" aria-label="Cerca articolo nel magazzino" value="{{ stockSearch }}" onChange="{{ onStockSearch }}">
+            <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:0 1 150px;" placeholder="Scansiona" aria-label="Scansiona il codice dell'etichetta" value="{{ scanMagazzinoText }}" onChange="{{ onScanMagazzino }}">
+            <button type="button" class="btn btn-secondary" aria-label="Scansiona con la fotocamera" onClick="{{ cameraMagazzino }}">📷</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:var(--space-2);">
             <div class="seg">
               <sc-for list="{{ stockOnlyTabs }}" as="so" hint-placeholder-count="3">
                 <button type="button" class="seg-opt" style="{{ so.style }}" onClick="{{ so.select }}">{{ so.label }}</button>
@@ -795,48 +817,132 @@
             <sc-if value="{{ stockFiltering }}" hint-placeholder-val="{{ false }}">
               <button type="button" class="btn btn-ghost" onClick="{{ clearStockSearch }}">Azzera filtri</button>
             </sc-if>
-            <span class="text-muted" style="font-size:12px;">{{ stockCountLabel }}</span>
-          </div>
-          <h3 class="sec no-print-on-order" style="margin-top:8px;">Scansiona <small>apri un articolo dal QR · le etichette si stampano in <strong>Magazzino → Etichette</strong></small></h3>
-          <div class="no-print-on-order" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
-            <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:220px;" placeholder="Scansiona (lettore o 📷)" aria-label="Scansiona il codice dell'etichetta" value="{{ scanMagazzinoText }}" onChange="{{ onScanMagazzino }}">
-            <button type="button" class="btn btn-secondary" aria-label="Scansiona con la fotocamera" onClick="{{ cameraMagazzino }}">📷</button>
-            <button type="button" class="btn btn-secondary" onClick="{{ openScrapSheet }}">Scarta pezzi</button>
-            <button type="button" class="btn btn-secondary" onClick="{{ openLoadSheet }}">Carica pezzi</button>
             <span class="text-muted" style="font-size:12px;" aria-live="polite">{{ scanMagazzinoMsg }}</span>
           </div>
-          <h3 id="vergini" class="sec no-print-on-order">Capi vergini</h3>
-          <p class="no-print-on-order text-muted" style="margin-top:-6px;">Il materiale da personalizzare (es. «Maglia bianca», taglia XL). Lo stesso capo può diventare articoli diversi: con <strong>Produci</strong> i pezzi passano dai vergini all'articolo in vendita. <strong>Scarta</strong> toglie i pezzi difettosi, qui o nelle giacenze più sotto. Ogni movimento finisce nel registro in fondo.</p>
-          <sc-if value="{{ blankMsg }}" hint-placeholder-val="{{ false }}">
-            <div class="no-print-on-order" style="{{ blankMsgStyle }}">{{ blankMsg }}</div>
-          </sc-if>
-          <sc-for list="{{ blankGroups }}" as="bg" hint-placeholder-count="2">
-            <div class="card no-print-on-order" style="margin-bottom:var(--space-2);">
-              <button type="button" aria-expanded="{{ bg.open }}" onClick="{{ bg.toggle }}" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span class="card-title" style="margin:0;">{{ bg.name }}</span><span class="text-muted" style="font-size:12px;white-space:nowrap;">{{ bg.summary }} {{ bg.arrow }}</span></button>
-              <sc-if value="{{ bg.open }}" hint-placeholder-val="{{ false }}">
-              <table class="table">
-                <thead><tr><th>Taglia</th><th>Vergini</th><th>Carica</th><th>Scarta</th><th></th></tr></thead>
-                <tbody>
-                  <sc-for list="{{ bg.rows }}" as="br" hint-placeholder-count="4">
-                    <tr>
-                      <td>{{ br.sizeLabel }}</td>
-                      <td style="{{ br.qtyStyle }}">{{ br.qty }}</td>
-                      <td style="white-space:nowrap;"><input class="input" type="number" min="0" step="1" style="max-width:80px;" placeholder="+" value="{{ br.loadValue }}" onChange="{{ br.onLoadIn }}"> <button type="button" class="btn btn-secondary" onClick="{{ br.load }}">Carica</button></td>
-                      <td style="white-space:nowrap;"><input class="input" type="number" min="0" step="1" style="max-width:80px;" placeholder="−" value="{{ br.scrapValue }}" onChange="{{ br.onScrapIn }}"> <button type="button" class="btn btn-ghost" style="color:var(--color-brand-red);" onClick="{{ br.scrap }}">Scarta</button></td>
-                      <td><button type="button" class="btn btn-ghost" style="font-size:12px;" aria-label="Togli la taglia {{ br.sizeLabel }}" onClick="{{ br.removeSize }}">Togli</button></td>
-                    </tr>
+          <sc-if value="{{ showAdminFilters }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:var(--space-3);">
+              <sc-if value="{{ hasSeveralCollections }}" hint-placeholder-val="{{ true }}">
+                <div class="seg">
+                  <sc-for list="{{ adminCollectionTabs }}" as="ct" hint-placeholder-count="3">
+                    <button type="button" class="seg-opt" style="{{ ct.style }}" onClick="{{ ct.select }}">{{ ct.label }}</button>
                   </sc-for>
-                </tbody>
-              </table>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:var(--space-2);">
-                <button type="button" class="btn btn-secondary" onClick="{{ bg.rename }}">Rinomina</button>
-                <button type="button" class="btn btn-secondary" onClick="{{ bg.addSize }}">Aggiungi taglia</button>
-                <button type="button" class="btn btn-ghost" style="color:var(--color-brand-red);" onClick="{{ bg.remove }}">Elimina capo</button>
-              </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ hasSeveralCategories }}" hint-placeholder-val="{{ true }}">
+                <div class="seg">
+                  <sc-for list="{{ adminCategoryTabs }}" as="kt" hint-placeholder-count="4">
+                    <button type="button" class="seg-opt" style="{{ kt.style }}" onClick="{{ kt.select }}">{{ kt.label }}</button>
+                  </sc-for>
+                </div>
               </sc-if>
             </div>
+          </sc-if>
+          <sc-if value="{{ blankMsg }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ blankMsgStyle }}">{{ blankMsg }}</div>
+          </sc-if>
+          <sc-if value="{{ stockMsg }}" hint-placeholder-val="{{ false }}">
+            <div style="color:var(--color-brand-red);font-size:13px;margin-bottom:var(--space-3);">{{ stockMsg }}</div>
+          </sc-if>
+          <sc-if value="{{ noStockResults }}" hint-placeholder-val="{{ false }}">
+            <div class="card text-muted">Nessun articolo corrisponde alla ricerca.</div>
+          </sc-if>
+          <div class="stk-list">
+          <sc-for list="{{ stockGroups }}" as="g" hint-placeholder-count="3">
+            <div class="stk-group">
+              <div class="stk-head"><span><span class="text-muted">{{ g.number }}</span> <b>{{ g.name }}</b> <span class="text-muted">· {{ g.total }}</span></span><button type="button" class="stk-dots" aria-label="Altre azioni per {{ g.name }}" aria-expanded="{{ g.menuOpen }}" onClick="{{ g.toggleMenu }}">⋯</button></div>
+              <sc-if value="{{ g.menuOpen }}" hint-placeholder-val="{{ false }}">
+                <div class="stk-menu">
+                  <button type="button" onClick="{{ g.addToAll }}">➕ Aggiungi a tutte le taglie</button>
+                  <button type="button" onClick="{{ g.labels }}">🏷️ Stampa etichette</button>
+                  <button type="button" onClick="{{ g.moves }}">📜 Movimenti di questo articolo</button>
+                  <button type="button" onClick="{{ g.edit }}">✏️ Modifica articolo</button>
+                  <button type="button" class="w" onClick="{{ g.fix }}">⚠️ Correggi inventario<small>riscrive i numeri; le taglie con pezzi da produrre non si toccano</small></button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ g.fixing }}" hint-placeholder-val="{{ false }}">
+                <div class="stk-fix">
+                  <div>⚠️ <b>Correggi inventario</b>: scrivi i pezzi che hai davvero. Non passa dal registro. Le taglie in rosso (pezzi ordinati da produrre) non si cambiano: caricale con +.</div>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+                    <span style="font-size:12px;">Tutte a</span>
+                    <input class="input" type="number" min="0" step="1" style="max-width:80px;" aria-label="Pezzi per tutte le taglie" value="{{ g.bulkValue }}" onChange="{{ g.onBulk }}">
+                    <button type="button" class="btn btn-secondary" onClick="{{ g.setAll }}">Imposta</button>
+                    <button type="button" class="btn btn-primary" onClick="{{ g.fixDone }}">Fine</button>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
+                <div class="stk-row">
+                  <div>{{ r.sizeLabel }}<div class="stk-sub">{{ r.sub }}</div></div>
+                  <sc-if value="{{ g.fixing }}" hint-placeholder-val="{{ false }}">
+                    <sc-if value="{{ r.canFix }}" hint-placeholder-val="{{ true }}">
+                      <input class="input" type="number" min="0" step="1" style="max-width:80px;" aria-label="Pezzi {{ r.sizeLabel }}" value="{{ r.fixValue }}" onChange="{{ r.onQty }}">
+                    </sc-if>
+                  </sc-if>
+                  <sc-if value="{{ r.showQty }}" hint-placeholder-val="{{ true }}"><b class="stk-q" style="{{ r.qtyStyle }}">{{ r.qty }}</b></sc-if>
+                  <div class="stk-pm">
+                    <sc-if value="{{ r.showMinus }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Scarta pezzi {{ r.sizeLabel }}" onClick="{{ r.minus }}">−</button></sc-if>
+                    <button type="button" aria-label="Aggiungi pezzi {{ r.sizeLabel }}" onClick="{{ r.plus }}">+</button>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
           </sc-for>
-          <div class="card no-print-on-order" style="margin-bottom:var(--space-3);margin-top:var(--space-3);">
+          </div>
+          <button type="button" class="stk-fab" onClick="{{ fabFiniti }}">＋ Produci / Carica</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isTabVergini }}" hint-placeholder-val="{{ false }}">
+        <div class="no-print-on-order">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:var(--space-2);">
+            <input class="input" type="search" style="flex:1 1 200px;max-width:360px;" placeholder="Cerca capo vergine…" aria-label="Cerca capo vergine" value="{{ stockSearch }}" onChange="{{ onStockSearch }}">
+            <div class="seg">
+              <sc-for list="{{ blankOnlyTabs }}" as="so" hint-placeholder-count="3">
+                <button type="button" class="seg-opt" style="{{ so.style }}" onClick="{{ so.select }}">{{ so.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+          <p class="text-muted" style="font-size:13px;margin-top:0;">Il materiale da personalizzare. + carica i pezzi, − li scarta; per passarli a un articolo usa <strong>Produci</strong>.</p>
+          <sc-if value="{{ blankMsg }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ blankMsgStyle }}">{{ blankMsg }}</div>
+          </sc-if>
+          <sc-if value="{{ noBlankResults }}" hint-placeholder-val="{{ false }}">
+            <div class="card text-muted" style="margin-bottom:var(--space-3);">Nessun capo corrisponde. <button type="button" class="btn btn-ghost" onClick="{{ clearStockSearch }}">Azzera filtri</button></div>
+          </sc-if>
+          <div class="stk-list">
+          <sc-for list="{{ blankGroups }}" as="bg" hint-placeholder-count="2">
+            <div class="stk-group">
+              <div class="stk-head"><span><b>{{ bg.name }}</b> <span class="text-muted">· {{ bg.total }}</span></span><button type="button" class="stk-dots" aria-label="Altre azioni per {{ bg.name }}" aria-expanded="{{ bg.menuOpen }}" onClick="{{ bg.toggleMenu }}">⋯</button></div>
+              <sc-if value="{{ bg.menuOpen }}" hint-placeholder-val="{{ false }}">
+                <div class="stk-menu">
+                  <button type="button" onClick="{{ bg.rename }}">✏️ Rinomina</button>
+                  <button type="button" onClick="{{ bg.addSize }}">➕ Aggiungi taglia</button>
+                  <button type="button" onClick="{{ bg.moves }}">📜 Movimenti di questo capo</button>
+                  <sc-for list="{{ bg.rows }}" as="br" hint-placeholder-count="2">
+                    <button type="button" onClick="{{ br.removeSize }}">✂️ Togli la taglia {{ br.sizeLabel }}</button>
+                  </sc-for>
+                  <button type="button" class="w" onClick="{{ bg.remove }}">🗑️ Elimina capo</button>
+                </div>
+              </sc-if>
+              <sc-for list="{{ bg.rows }}" as="br" hint-placeholder-count="3">
+                <div class="stk-row">
+                  <div>{{ br.sizeLabel }}</div>
+                  <b class="stk-q" style="{{ br.qtyStyle }}">{{ br.qty }}</b>
+                  <div class="stk-pm">
+                    <sc-if value="{{ br.showMinus }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Scarta vergini {{ br.sizeLabel }}" onClick="{{ br.minus }}">−</button></sc-if>
+                    <button type="button" aria-label="Carica vergini {{ br.sizeLabel }}" onClick="{{ br.plus }}">+</button>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-if value="{{ noBlanks }}" hint-placeholder-val="{{ false }}">
+            <div class="card" style="margin-bottom:var(--space-3);border-color:#8a6d00;">
+              <div class="card-title">Nessun capo vergine</div>
+              <div class="card-body">Crea qui sotto il primo capo (es. «T-shirt sintetica bianca uomo», taglie XS, S, M, L, XL, XXL) e caricane i pezzi con +.</div>
+            </div>
+          </sc-if>
+          <div class="card" style="margin:var(--space-3) 0 var(--space-6);">
             <div class="card-title">Nuovo capo vergine</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <input class="input" type="text" style="max-width:220px;" placeholder="es. Maglia bianca" value="{{ newBlankName }}" onChange="{{ onNewBlankName }}">
@@ -844,119 +950,22 @@
               <button type="button" class="btn btn-secondary" onClick="{{ createBlank }}">Crea</button>
             </div>
           </div>
-          <sc-if value="{{ noBlanks }}" hint-placeholder-val="{{ false }}">
-            <div class="card no-print-on-order" style="margin-bottom:var(--space-3);border-color:#8a6d00;">
-              <div class="card-title">Nessun capo vergine</div>
-              <div class="card-body">Il magazzino dei vergini è vuoto. Crea qui sopra il primo capo (es. «T-shirt sintetica bianca uomo», taglie XS, S, M, L, XL, XXL) e caricane i pezzi con <strong>Carica</strong>: poi in <strong>Produci</strong> lo sceglierai nel menù «dal vergine».</div>
-            </div>
+          </div>
+          <button type="button" class="stk-fab" onClick="{{ fabVergini }}">＋ Carica vergini</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isTabRegistro }}" hint-placeholder-val="{{ false }}">
+        <div class="no-print-on-order">
+          <sc-if value="{{ moveFilterLabel }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-bottom:var(--space-2);"><button type="button" class="btn btn-secondary" aria-label="Mostra tutti i movimenti" onClick="{{ clearMoveFilter }}">Solo: {{ moveFilterLabel }} ✕</button></div>
           </sc-if>
-          <sc-if value="{{ hasBlanks }}" hint-placeholder-val="{{ true }}">
-            <h3 id="produci" class="sec no-print-on-order">Produci <small>dai vergini all'articolo in vendita</small></h3>
-            <div class="card no-print-on-order" style="margin-bottom:var(--space-6);">
-              <div class="text-muted" style="font-size:12px;margin-bottom:6px;">Scegli l'articolo che hai fatto, poi «dal vergine» il capo da cui è uscito: i pezzi passano dai vergini all'articolo in vendita, in un colpo solo.</div>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
-                <span class="text-muted" style="font-size:12px;min-width:72px;">Articolo</span>
-                <input class="input" type="search" style="max-width:170px;" placeholder="cerca articolo…" aria-label="Cerca articolo da produrre" value="{{ produceProductQuery }}" onChange="{{ onProduceProductQuery }}">
-                <select class="input" style="max-width:240px;" aria-label="Articolo da produrre" value="{{ produceProduct }}" onChange="{{ onProduceProduct }}">
-                  <sc-for list="{{ produceProducts }}" as="pp" hint-placeholder-count="3"><option value="{{ pp.id }}">{{ pp.label }}</option></sc-for>
-                </select>
-                <sc-if value="{{ produceHasSizes }}" hint-placeholder-val="{{ true }}">
-                  <select class="input" style="max-width:110px;" key="taglia-art-{{ produceProduct }}" aria-label="Taglia dell'articolo" value="{{ produceSize }}" onChange="{{ onProduceSize }}">
-                    <sc-for list="{{ produceSizes }}" as="ps" hint-placeholder-count="3"><option value="{{ ps.id }}">{{ ps.label }}</option></sc-for>
-                  </select>
-                </sc-if>
-              </div>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
-                <span class="text-muted" style="font-size:12px;min-width:72px;">dal vergine</span>
-                <input class="input" type="search" style="max-width:170px;" placeholder="cerca vergine…" aria-label="Cerca capo vergine" value="{{ produceBlankQuery }}" onChange="{{ onProduceBlankQuery }}">
-                <select class="input" style="max-width:240px;" aria-label="Capo vergine" value="{{ produceBlank }}" onChange="{{ onProduceBlank }}">
-                  <sc-for list="{{ produceBlanks }}" as="pb" hint-placeholder-count="2"><option value="{{ pb.id }}">{{ pb.label }}</option></sc-for>
-                </select>
-                <select class="input" style="max-width:110px;" key="taglia-verg-{{ produceBlank }}" aria-label="Taglia del vergine" value="{{ produceBlankSize }}" onChange="{{ onProduceBlankSize }}">
-                  <sc-for list="{{ produceBlankSizes }}" as="pbs" hint-placeholder-count="3"><option value="{{ pbs.id }}">{{ pbs.label }}</option></sc-for>
-                </select>
-              </div>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <span class="text-muted" style="font-size:12px;min-width:72px;">Pezzi</span>
-                <input class="input" type="number" min="1" step="1" style="max-width:90px;" placeholder="pezzi" value="{{ produceQty }}" onChange="{{ onProduceQty }}">
-                <button type="button" class="btn btn-primary" onClick="{{ doProduce }}">Produci</button>
-              </div>
-            </div>
-          </sc-if>
-          <h3 class="sec no-print-on-order">Giacenze <small>articoli in vendita</small></h3>
-          <sc-if value="{{ stockMsg }}" hint-placeholder-val="{{ false }}">
-            <div class="no-print-on-order" style="color:var(--color-brand-red);font-size:13px;margin-bottom:var(--space-3);">{{ stockMsg }}</div>
-          </sc-if>
-          <p class="no-print-on-order text-muted" style="margin-top:-6px;">Quantità disponibile per ogni taglia. Il campo "+" aggiunge le unità appena prodotte senza sovrascrivere quelle già a magazzino. Un articolo senza giacenze impostate è sempre disponibile. Un numero <strong>negativo</strong> sono pezzi già ordinati e ancora da produrre: carica i pezzi pronti con <strong>Aggiungi</strong> o <strong>Produci</strong> (non riscrivere il numero) e gli ordini si scalano da soli. I totali ordinati per articolo e taglia stanno nella scheda <strong>Produzione</strong>.</p>
-          <sc-if value="{{ showAdminFilters }}" hint-placeholder-val="{{ true }}">
-            <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:var(--space-3);">
-              <sc-if value="{{ hasSeveralCollections }}" hint-placeholder-val="{{ true }}">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="text-muted" style="font-size:12px;min-width:72px;">Collezione</span>
-                  <div class="seg">
-                    <sc-for list="{{ adminCollectionTabs }}" as="ct" hint-placeholder-count="3">
-                      <button type="button" class="seg-opt" style="{{ ct.style }}" onClick="{{ ct.select }}">{{ ct.label }}</button>
-                    </sc-for>
-                  </div>
-                </div>
-              </sc-if>
-              <sc-if value="{{ hasSeveralCategories }}" hint-placeholder-val="{{ true }}">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="text-muted" style="font-size:12px;min-width:72px;">Categoria</span>
-                  <div class="seg">
-                    <sc-for list="{{ adminCategoryTabs }}" as="kt" hint-placeholder-count="4">
-                      <button type="button" class="seg-opt" style="{{ kt.style }}" onClick="{{ kt.select }}">{{ kt.label }}</button>
-                    </sc-for>
-                  </div>
-                </div>
-              </sc-if>
-            </div>
-          </sc-if>
-          <sc-if value="{{ noStockResults }}" hint-placeholder-val="{{ false }}">
-            <div class="card no-print-on-order text-muted">Nessun articolo corrisponde alla ricerca.</div>
-          </sc-if>
-          <sc-for list="{{ stockGroups }}" as="g" hint-placeholder-count="3">
-            <div class="card no-print-on-order" style="margin-bottom:var(--space-3);">
-              <button type="button" aria-expanded="{{ g.open }}" onClick="{{ g.toggle }}" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;"><span class="card-title" style="margin:0;"><span class="text-muted" style="font-weight:400;">{{ g.number }}</span> {{ g.name }}</span><span style="font-size:12px;white-space:nowrap;{{ g.summaryStyle }}">{{ g.summary }} {{ g.arrow }}</span></button>
-              <sc-if value="{{ g.open }}" hint-placeholder-val="{{ false }}">
-              <sc-if value="{{ g.unlimited }}" hint-placeholder-val="{{ false }}">
-                <div class="text-muted" style="font-size:12px;">Nessuna giacenza impostata — sempre disponibile. Scrivi un numero per iniziare a tracciarlo.</div>
-              </sc-if>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:var(--space-2) 0;">
-                <span class="text-muted" style="font-size:12px;">Tutte insieme:</span>
-                <input class="input" type="number" min="0" step="1" style="max-width:90px;" placeholder="quantità" value="{{ g.bulkValue }}" onChange="{{ g.onBulk }}">
-                <button type="button" class="btn btn-secondary" onClick="{{ g.setAll }}">Imposta</button>
-                <button type="button" class="btn btn-ghost" onClick="{{ g.addAll }}">Aggiungi</button>
-              </div>
-              <table class="table">
-                <thead><tr><th>{{ g.variantName }}</th><th>Disponibili</th><th>Stato</th><th>Aggiungi</th><th>Scarta</th></tr></thead>
-                <tbody>
-                  <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="6">
-                    <tr>
-                      <td>{{ r.sizeLabel }}</td>
-                      <td><input class="input" type="number" min="0" step="1" style="max-width:90px;" value="{{ r.qty }}" onChange="{{ r.onQty }}"></td>
-                      <td style="{{ r.statusStyle }}">{{ r.statusLabel }}</td>
-                      <td style="white-space:nowrap;display:flex;gap:6px;align-items:center;">
-                        <input class="input" type="number" min="0" step="1" style="max-width:80px;" placeholder="+" value="{{ r.restockValue }}" onChange="{{ r.onRestock }}">
-                        <button type="button" class="btn btn-secondary" onClick="{{ r.add }}">Aggiungi</button>
-                      </td>
-                      <td style="white-space:nowrap;"><input class="input" type="number" min="0" step="1" style="max-width:80px;" placeholder="−" value="{{ r.scrapValue }}" onChange="{{ r.onScrapIn }}"> <button type="button" class="btn btn-ghost" style="color:var(--color-brand-red);" onClick="{{ r.scrap }}">Scarta</button></td>
-                    </tr>
-                  </sc-for>
-                </tbody>
-              </table>
-              </sc-if>
-            </div>
-          </sc-for>
-          <h3 class="sec no-print-on-order">Registro movimenti</h3>
           <sc-if value="{{ noMoves }}" hint-placeholder-val="{{ false }}">
-            <p class="text-muted no-print-on-order">Ancora nessun movimento: compaiono qui carichi, produzioni e scarti (gli ultimi 50).</p>
+            <p class="text-muted">Ancora nessun movimento: compaiono qui carichi, produzioni e scarti (gli ultimi 50).</p>
           </sc-if>
           <sc-if value="{{ hasMoves }}" hint-placeholder-val="{{ true }}">
-            <p class="text-muted no-print-on-order" style="margin-top:-6px;font-size:13px;">Sbagliato qualcosa (es. prodotto sull'articolo sbagliato)? <strong>Annulla</strong> sulla riga rimette tutto com'era: i pezzi tornano da dove sono partiti.</p>
-          </sc-if>
-          <sc-if value="{{ hasMoves }}" hint-placeholder-val="{{ true }}">
-            <table class="table stack no-print-on-order">
+            <p class="text-muted" style="margin-top:0;font-size:13px;">Sbagliato qualcosa (es. prodotto sull'articolo sbagliato)? <strong>Annulla</strong> sulla riga rimette tutto com'era: i pezzi tornano da dove sono partiti.</p>
+            <table class="table stack">
               <thead><tr><th>Quando</th><th>Movimento</th><th>Cosa</th><th>Pezzi</th><th>Motivo</th><th>Chi</th><th></th></tr></thead>
               <tbody>
                 <sc-for list="{{ moveRows }}" as="mv" hint-placeholder-count="3">
@@ -1390,10 +1399,10 @@
           <h3 style="margin-top:0;">Come funziona</h3>
           <p class="text-muted" style="margin-top:-6px;">Il giro completo, dall'inizio alla fine. Nessuno può ordinare da solo: ogni ordine nasce da un invito che decidi tu.</p>
           <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-4);">
-            <strong>Home e barra delle sezioni.</strong> L'admin si apre sulla <strong>Home</strong>: quattro pulsanti grandi (<em>Vendi al banco</em>, <em>Produci</em>, <em>Carica pezzi</em>, <em>Scansiona</em>), il riquadro <em>Da fare</em> (richieste nuove, ordini da pagare — quelli già dichiarati pagati dal cliente stanno sotto <em>Dichiarati</em> —, pezzi da produrre, pronti da consegnare — filtro <em>Da consegnare</em> in Ordini —, esauriti: tocca una riga e apri la lista già filtrata), l'incasso dell'evento scelto in alto e il magazzino in breve. Se in alto c'è «Tutti gli eventi», ordini e incassi ti chiedono prima quale evento. Le sezioni sono cinque, nella barra (in basso sul telefono, in alto sul computer): <strong>Home</strong> · <strong>Ordini</strong> (Ordini, Richieste, Banco) · <strong>Magazzino</strong> (Magazzino, Etichette) · <strong>Conti</strong> (Contabilità, Produzione) · <strong>Altro</strong> (Prodotti, Impostazioni, Guida). Il pallino rosso su Ordini conta le richieste nuove; tornando in una sezione si riapre l'ultima sotto-scheda usata.
+            <strong>Home e barra delle sezioni.</strong> L'admin si apre sulla <strong>Home</strong>: quattro pulsanti grandi (<em>Vendi al banco</em>, <em>Produci</em>, <em>Carica pezzi</em>, <em>Scansiona</em>), il riquadro <em>Da fare</em> (richieste nuove, ordini da pagare — quelli già dichiarati pagati dal cliente stanno sotto <em>Dichiarati</em> —, pezzi da produrre, pronti da consegnare — filtro <em>Da consegnare</em> in Ordini —, esauriti: tocca una riga e apri la lista già filtrata), l'incasso dell'evento scelto in alto e il magazzino in breve. Se in alto c'è «Tutti gli eventi», ordini e incassi ti chiedono prima quale evento. Le sezioni sono cinque, nella barra (in basso sul telefono, in alto sul computer): <strong>Home</strong> · <strong>Ordini</strong> (Ordini, Richieste, Banco) · <strong>Magazzino</strong> (Finiti, Vergini, Registro, Etichette) · <strong>Conti</strong> (Contabilità, Produzione) · <strong>Altro</strong> (Prodotti, Impostazioni, Guida). Il pallino rosso su Ordini conta le richieste nuove; tornando in una sezione si riapre l'ultima sotto-scheda usata.
           </div>
           <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-4);">
-            <strong>Finestre guidate.</strong> <em>Produci</em>, <em>Carica pezzi</em> e <em>Scansiona</em> della Home (e <em>Carica pezzi</em> / <em>Scarta pezzi</em> in Magazzino) aprono una finestra dal basso che chiede una cosa alla volta: l'articolo (o il capo vergine) con la ricerca, la taglia a tasti grandi con accanto quanti ne hai, i pezzi con − e +. In <em>Produci</em> il vergine è già proposto (quello dell'ultima produzione di quell'articolo): se è un altro tocca <em>cambia</em>. In <em>Carica pezzi</em> e <em>Scarta pezzi</em> scegli in alto <em>Articoli finiti</em> o <em>Capi vergini</em>. <em>Scansiona</em> legge l'etichetta (lettore o 📷) e ti chiede se <em>Vendi</em> (il pezzo va nella cassa del Banco), <em>Produci</em> o <em>Carica</em>. Dopo ogni azione compare <strong>«Fatto: … · Annulla»</strong> con i numeri prima e dopo; <em>Annulla</em> rimette tutto com'era (c'è finché non chiudi il riquadro o fai un'altra azione). Anche il <strong>carico dei pezzi finiti</strong> ora finisce nel registro movimenti («Carico finiti»), con il suo Annulla. ✕ o un tocco fuori chiude la finestra senza fare niente.
+            <strong>Finestre guidate.</strong> <em>Produci</em>, <em>Carica pezzi</em> e <em>Scansiona</em> della Home (e − / + sulle righe del Magazzino, e il pulsante fisso <em>＋ Produci / Carica</em>) aprono una finestra dal basso che chiede una cosa alla volta: l'articolo (o il capo vergine) con la ricerca, la taglia a tasti grandi con accanto quanti ne hai, i pezzi con − e +. In <em>Produci</em> il vergine è già proposto (quello dell'ultima produzione di quell'articolo): se è un altro tocca <em>cambia</em>. In <em>Carica pezzi</em> e <em>Scarta pezzi</em> scegli in alto <em>Articoli finiti</em> o <em>Capi vergini</em>. <em>Scansiona</em> legge l'etichetta (lettore o 📷) e ti chiede se <em>Vendi</em> (il pezzo va nella cassa del Banco), <em>Produci</em> o <em>Carica</em>. Dopo ogni azione compare <strong>«Fatto: … · Annulla»</strong> con i numeri prima e dopo; <em>Annulla</em> rimette tutto com'era (c'è finché non chiudi il riquadro o fai un'altra azione). Anche il <strong>carico dei pezzi finiti</strong> ora finisce nel registro movimenti («Carico finiti»), con il suo Annulla. ✕ o un tocco fuori chiude la finestra senza fare niente.
           </div>
 
           <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-6);">
@@ -1417,21 +1426,23 @@
           <p><em>Dettagli</em> apre la scheda di preparazione, che si stampa e si porta al banco. <em>Annulla</em> toglie l'ordine dai conti e <strong>rimette le quantità a magazzino</strong>.</p>
           <p><strong>Colonna Pronto.</strong> Quando hai finito un ordine spunta la casella <em>Pronto</em>. Ti viene chiesto se mandare la mail al cliente: <em>OK</em> la manda, <em>Annulla</em> segna l'ordine come pronto senza scrivere a nessuno (per esempio se lo consegni a mano). La mail parte nella lingua in cui il cliente ha ordinato (italiano o inglese), dice che l'ordine è pronto e, <strong>se non risulta pagato</strong>, ripete come pagare con il pulsante <em>Ho pagato</em>; se ha già pagato o dichiarato il pagamento, lo ringrazia e basta. Sotto la casella leggi <em>pronto</em> oppure <em>avvisato gg/mm</em>; se non l'hai mandata subito, il pulsante <em>Manda avviso</em> la manda dopo. Togliendo la spunta l'ordine torna in lavorazione.</p>
           <p><strong>Colonna Consegnato.</strong> Quando il cliente ritira l'ordine spunta <em>Consegnato</em>: è solo un promemoria, il magazzino non si muove (i pezzi sono già stati tolti quando l'ordine è arrivato). Togliendo la spunta torna «da consegnare».</p>
-          <p><strong>Vendite al banco.</strong> In <strong>Ordini → Banco</strong> (o dal pulsante <em>Vendi al banco</em> della Home) fai le vendite al banco, per quello che vendi in loco dal telefono o dal tablet: tocca l'articolo nella <strong>griglia</strong> (filtrabile per collezione e con la ricerca), poi la taglia o il colore (accanto vedi quanti ne restano); ogni tocco è un pezzo in più. In basso resta sempre in vista la cassa: righe con − e + per i pezzi, totale, incasso e i pulsanti. Quando hai tutto, premi <strong>Contanti</strong> o <strong>Elettronico</strong>. I pezzi escono dal magazzino e la vendita entra negli ordini dell'evento scelto in alto (o di quello aperto), già pagata e consegnata, con la scritta «Vendita al banco». Se fai un prezzo diverso, scrivi la cifra in <em>Incasso €</em>: la differenza diventa uno sconto riservato. Se il magazzino segna meno pezzi di quelli che vendi la vendita viene rifiutata: correggi prima la giacenza con <em>Aggiungi</em>. Una vendita sbagliata si annulla come un ordine e i pezzi tornano a magazzino. Le vendite al banco non entrano nella scheda Produzione (erano pezzi già fatti) e non mandano mail. <strong>Serve internet</strong>: senza rete la vendita non viene registrata e le righe restano lì per riprovare. In Contabilità l'incasso è diviso in contanti ed elettronico; gli ordini online pagati con PayPal o bonifico contano come elettronico, e anche un ordine online che ti pagano in contanti e segni <em>Pagato</em> finisce lì.</p>
-          <p><strong>Codici QR ed etichette.</strong> Ogni taglia o colore di ogni articolo ha il suo numero progressivo (sull'etichetta <em>SC01001</em>, <em>SC01002</em>…). Li dà il database da solo: quando crei o duplichi un articolo, o gli aggiungi una taglia, prende il numero dopo l'ultimo. Un numero non cambia se modifichi nome o prezzo e non viene mai ridato a un altro articolo, nemmeno se cancelli quello vecchio: le etichette stampate restano sempre giuste. In <strong>Magazzino → Etichette</strong> vedi il codice di ogni variante nella colonna <em>Codice</em>; scegli la collezione, spunta le varianti (o <em>Seleziona tutte</em>: una copia ciascuna) oppure scrivi le copie o premi <em>Come la giacenza</em>, scegli da quale etichetta partire se il foglio è già usato a metà, e premi <strong>Stampa</strong>: i QR li vedi nell'anteprima di stampa. I fogli sono A4 da 24 etichette 70×37 mm (tipo L7159); per un altro formato basta dire le misure. Nella finestra di stampa scegli <strong>scala 100%</strong> (o «Dimensioni effettive») e togli <em>Intestazioni e piè di pagina</em>. La prima volta stampa su carta normale, sovrapponi il foglio alle etichette controluce e, se non combacia, correggi con <em>Sposta → mm</em> e <em>↓ mm</em> (anche negativi): il telefono o il computer se li ricorda.<br>Per scansionare usa il campo <em>Scansiona</em> in <em>Vendita al banco</em> (aggiunge la riga, o un pezzo in più se c'è già) o in Magazzino (apre l'articolo e lo prepara in <em>Produci</em>). Un lettore di codici Bluetooth si collega al telefono come una tastiera: tocca il campo e spara. Con <strong>📷</strong> usi la fotocamera: la prima volta il telefono chiede il permesso. Le immagini non escono dal telefono. Se un'etichetta è rovinata puoi scrivere a mano il codice stampato sotto il QR (bastano anche le 5 cifre).</p>
+          <p><strong>Vendite al banco.</strong> In <strong>Ordini → Banco</strong> (o dal pulsante <em>Vendi al banco</em> della Home) fai le vendite al banco, per quello che vendi in loco dal telefono o dal tablet: tocca l'articolo nella <strong>griglia</strong> (filtrabile per collezione e con la ricerca), poi la taglia o il colore (accanto vedi quanti ne restano); ogni tocco è un pezzo in più. In basso resta sempre in vista la cassa: righe con − e + per i pezzi, totale, incasso e i pulsanti. Quando hai tutto, premi <strong>Contanti</strong> o <strong>Elettronico</strong>. I pezzi escono dal magazzino e la vendita entra negli ordini dell'evento scelto in alto (o di quello aperto), già pagata e consegnata, con la scritta «Vendita al banco». Se fai un prezzo diverso, scrivi la cifra in <em>Incasso €</em>: la differenza diventa uno sconto riservato. Se il magazzino segna meno pezzi di quelli che vendi la vendita viene rifiutata: carica prima i pezzi con + in <em>Magazzino → Finiti</em>. Una vendita sbagliata si annulla come un ordine e i pezzi tornano a magazzino. Le vendite al banco non entrano nella scheda Produzione (erano pezzi già fatti) e non mandano mail. <strong>Serve internet</strong>: senza rete la vendita non viene registrata e le righe restano lì per riprovare. In Contabilità l'incasso è diviso in contanti ed elettronico; gli ordini online pagati con PayPal o bonifico contano come elettronico, e anche un ordine online che ti pagano in contanti e segni <em>Pagato</em> finisce lì.</p>
+          <p><strong>Codici QR ed etichette.</strong> Ogni taglia o colore di ogni articolo ha il suo numero progressivo (sull'etichetta <em>SC01001</em>, <em>SC01002</em>…). Li dà il database da solo: quando crei o duplichi un articolo, o gli aggiungi una taglia, prende il numero dopo l'ultimo. Un numero non cambia se modifichi nome o prezzo e non viene mai ridato a un altro articolo, nemmeno se cancelli quello vecchio: le etichette stampate restano sempre giuste. In <strong>Magazzino → Etichette</strong> vedi il codice di ogni variante nella colonna <em>Codice</em>; scegli la collezione, spunta le varianti (o <em>Seleziona tutte</em>: una copia ciascuna) oppure scrivi le copie o premi <em>Come la giacenza</em>, scegli da quale etichetta partire se il foglio è già usato a metà, e premi <strong>Stampa</strong>: i QR li vedi nell'anteprima di stampa. I fogli sono A4 da 24 etichette 70×37 mm (tipo L7159); per un altro formato basta dire le misure. Nella finestra di stampa scegli <strong>scala 100%</strong> (o «Dimensioni effettive») e togli <em>Intestazioni e piè di pagina</em>. La prima volta stampa su carta normale, sovrapponi il foglio alle etichette controluce e, se non combacia, correggi con <em>Sposta → mm</em> e <em>↓ mm</em> (anche negativi): il telefono o il computer se li ricorda.<br>Per scansionare usa il campo <em>Scansiona</em> in <em>Vendita al banco</em> (aggiunge la riga, o un pezzo in più se c'è già) o in <em>Magazzino → Finiti</em> (mostra solo quell'articolo, con le sue taglie). Un lettore di codici Bluetooth si collega al telefono come una tastiera: tocca il campo e spara. Con <strong>📷</strong> usi la fotocamera: la prima volta il telefono chiede il permesso. Le immagini non escono dal telefono. Se un'etichetta è rovinata puoi scrivere a mano il codice stampato sotto il QR (bastano anche le 5 cifre).</p>
           <p><strong>Sconto riservato.</strong> Nella scheda <em>Dettagli</em> c'è il campo <em>Sconto riservato (€)</em>: lo usi quando a qualcuno fai un prezzo più basso di quello dell'ordine (per esempio chi paga a mano). <strong>Il cliente non lo vede mai</strong>: né nella pagina dell'ordine, né nelle mail, né nella scheda stampata. Serve solo ai tuoi conti: nella colonna Totale compare <em>incasso X</em>, e i riquadri <em>Da incassare</em> e <em>Incassato</em> e la Contabilità usano la cifra scontata.</p>
 
-          <h4>Magazzino: capi vergini e giacenze</h4>
+          <h4>Magazzino: finiti, vergini, registro</h4>
           <p>Il magazzino ha due piani. I <strong>capi vergini</strong> sono il materiale da personalizzare: la T-shirt sintetica bianca uomo, la cotone bambino, la tazza bianca… con le loro taglie. Le <strong>giacenze</strong> sono gli articoli finiti in vendita (il "Legendary Girevik" taglia L). Lo stesso capo vergine può diventare tanti articoli diversi.</p>
-          <p><strong>Capi vergini.</strong> Con <em>Nuovo capo vergine</em> scrivi il nome e le taglie separate da virgola (vuoto = taglia unica). Ogni capo è una scheda chiusa: toccala per aprirla. Dentro, per ogni taglia, <em>Carica</em> aggiunge i pezzi arrivati e <em>Scarta</em> toglie quelli rovinati (ti chiede il motivo, facoltativo). In fondo alla scheda: <em>Rinomina</em>, <em>Aggiungi taglia</em>, <em>Elimina capo</em>; <em>Togli</em> su una riga toglie solo quella taglia.</p>
-          <p><strong>Produci.</strong> Quando hai stampato dei pezzi, nella scheda <em>Produci</em> scegli l'<em>Articolo</em> che hai fatto e la taglia, poi <em>dal vergine</em> il capo da cui è uscito, i pezzi, e premi <em>Produci</em>: i pezzi escono dai vergini ed entrano nella giacenza dell'articolo in un colpo solo. Accanto a ogni menu c'è un campo <em>cerca</em>: scrivi una parte del nome (o il numero dell'articolo) e il menu mostra solo quelli; se ne resta uno, viene scelto da solo. La taglia del vergine si mette da sola uguale a quella dell'articolo, se c'è. Se i vergini non bastano, la produzione viene rifiutata e non si muove niente.</p>
-          <p><strong>Giacenze.</strong> Sono <strong>per taglia</strong> (o colore, modello…). Un articolo senza nessun numero impostato è considerato illimitato. Ogni articolo è una scheda chiusa con un riassunto: <em>N disponibili</em>, in rosso se è esaurito o se ha pezzi da produrre. Dentro, il campo <strong>"+"</strong> con <em>Aggiungi</em> somma i pezzi pronti; se invece scrivi il numero nella colonna a sinistra, quello <em>sostituisce</em>. <strong>"Tutte insieme"</strong> applica (<em>Imposta</em>) o somma (<em>Aggiungi</em>) la stessa quantità a tutte le taglie. <em>Scarta</em> toglie i pezzi finiti difettosi.</p>
+          <p><strong>Una riga per taglia.</strong> Il Magazzino ha quattro sotto-schede: <em>Finiti</em> (gli articoli in vendita), <em>Vergini</em>, <em>Registro</em> ed <em>Etichette</em>. In Finiti e Vergini ogni articolo o capo è un gruppo con il nome e il totale dei pezzi, e sotto una riga per ogni taglia: il numero (rosso se è zero o negativo), il codice dell'etichetta in piccolo, e due tasti. <strong>−</strong> apre la finestra <em>Scarta</em> per quella taglia (ti chiede pezzi e motivo); <strong>+</strong> ti chiede se <em>Produci</em> (dai vergini) o <em>Carica</em> (pezzi già pronti), con articolo e taglia già scelti. Sui vergini + carica i pezzi arrivati. Il pulsante fisso <strong>＋ Produci / Carica</strong> in basso fa lo stesso partendo dalla ricerca dell'articolo. Ogni movimento finisce nel registro e si può annullare.</p>
+          <p><strong>Il menu ⋯ del gruppo</strong> tiene le cose che servono di rado. Sugli articoli: <em>Aggiungi a tutte le taglie</em> (la stessa quantità su ogni taglia, nel registro), <em>Stampa etichette</em>, <em>Movimenti di questo articolo</em> (il registro filtrato), <em>Modifica articolo</em> e <strong>⚠️ Correggi inventario</strong>. Sui vergini: <em>Rinomina</em>, <em>Aggiungi taglia</em>, <em>Movimenti</em>, <em>Togli la taglia…</em> ed <em>Elimina capo</em>. In fondo alla scheda Vergini c'è <em>Nuovo capo vergine</em>: nome e taglie separate da virgola (vuoto = taglia unica).</p>
+          <p><strong>Correggi inventario</strong> serve solo quando conti i pezzi e il numero non torna: compaiono i campi per riscrivere il numero di ogni taglia, e <em>Tutte a</em> + <em>Imposta</em> per metterle tutte uguali. Non passa dal registro, per questo sta nel menu e ha l'avviso. Le taglie negative non si possono riscrivere: lì caricali con +. <em>Fine</em> chiude.</p>
+          <p><strong>Produci.</strong> Quando hai stampato dei pezzi: + sulla riga (o <em>Produci</em> nella Home) → scegli il vergine da cui sono usciti (è già proposto quello dell'ultima volta) → pezzi → <em>Produci</em>. I pezzi escono dai vergini ed entrano nell'articolo in un colpo solo; se i vergini non bastano non si muove niente.</p>
+          <p><strong>Giacenze.</strong> Sono <strong>per taglia</strong> (o colore, modello…). Un articolo senza nessun numero impostato è considerato illimitato: la riga mostra «—» e solo +; dal primo carico comincia a contare.</p>
           <div class="card" style="border-left:4px solid var(--color-brand-red);padding:var(--space-4);margin:var(--space-3) 0;">
             <strong>Numero negativo = pezzi già ordinati da produrre.</strong> Se una taglia segna −3, tre pezzi sono stati ordinati e non ci sono ancora. Quando li fai, caricali con <em>Aggiungi</em> o con <em>Produci</em>, <strong>non riscrivere il numero</strong>: −3 + 5 pezzi fatti = 2 disponibili, e gli ordini si scalano da soli. Finché è negativo, nessuno può ordinarne altri.
           </div>
           <p>Quando arriva un ordine le quantità scendono da sole. Se due persone ordinano l'ultimo pezzo nello stesso momento, il secondo ordine viene rifiutato: non si vende due volte la stessa cosa. Se un salvataggio non riesce (connessione, sessione scaduta) compare un avviso rosso e i numeri tornano a quelli veri del server.</p>
-          <p><strong>Cercare.</strong> In cima al Magazzino il campo <em>Cerca articolo o capo vergine…</em> filtra insieme vergini e giacenze: più parole in qualsiasi ordine, maiuscole e accenti non contano. Accanto, <em>Disponibili</em> mostra solo gli articoli con pezzi pronti a magazzino, con le schede già aperte (taglia e pezzi); <em>Da produrre</em> mostra solo gli articoli con numeri negativi (la lista di lavoro) ed <em>Esauriti</em> quelli a zero; <em>Azzera filtri</em> rimette tutto. Valgono insieme alle schede Collezione e Categoria.</p>
-          <p><strong>Registro movimenti e Annulla.</strong> In fondo c'è il registro degli ultimi 50 movimenti: carichi, produzioni, scarti, con chi li ha fatti. Se hai sbagliato (per esempio hai prodotto sulla maglia fluo invece che sulla bianca), premi <em>Annulla</em> su quella riga: i pezzi tornano dove erano e la riga resta barrata con scritto <em>annullato</em>. Poi rifai la produzione giusta. Una produzione non si annulla se quei pezzi servono già a coprire ordini ricevuti.</p>
+          <p><strong>Cercare.</strong> In cima a Finiti e Vergini il campo <em>Cerca</em> filtra la lista: più parole in qualsiasi ordine, maiuscole e accenti non contano. Accanto, <em>Disponibili</em> mostra solo ciò che ha pezzi pronti; <em>Da produrre</em> (solo Finiti) gli articoli con numeri negativi, la lista di lavoro; <em>Esauriti</em> quelli a zero; <em>Azzera filtri</em> rimette tutto. Valgono insieme alle schede Collezione e Categoria.</p>
+          <p><strong>Registro movimenti e Annulla.</strong> Nella sotto-scheda <em>Registro</em> c'è il registro degli ultimi 50 movimenti: carichi, produzioni, scarti, con chi li ha fatti. Se hai sbagliato (per esempio hai prodotto sulla maglia fluo invece che sulla bianca), premi <em>Annulla</em> su quella riga: i pezzi tornano dove erano e la riga resta barrata con scritto <em>annullato</em>. Poi rifai la produzione giusta. Una produzione non si annulla se quei pezzi servono già a coprire ordini ricevuti.</p>
 
           <h4>Prodotti e Magazzino: schede per collezione e categoria</h4>
           <p>Quando gli articoli sono tanti, sopra l'elenco compaiono due file di schede: <strong>Collezione</strong> (WKSF 2026, Natale 2026…) e <strong>Categoria</strong> (Abbigliamento, Accessori, Idee regalo…). Si combinano: "WKSF 2026" + "Abbigliamento" mostra solo le magliette di quell'evento. Le stesse schede filtrano anche il Magazzino, e la scelta resta finché non la cambi.</p>
@@ -1831,7 +1842,7 @@
           <sc-if value="{{ sheetIsChoose }}" hint-placeholder-val="{{ false }}">
             <div style="font-size:14px;">{{ sheetChooseInfo }}</div>
             <div class="sheet-three">
-              <button type="button" onClick="{{ sheetVendi }}"><span aria-hidden="true">🛒</span>Vendi</button>
+              <sc-if value="{{ sheetShowVendi }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sheetVendi }}"><span aria-hidden="true">🛒</span>Vendi</button></sc-if>
               <button type="button" onClick="{{ sheetProduci }}"><span aria-hidden="true">🖨️</span>Produci</button>
               <button type="button" class="light" onClick="{{ sheetCarica }}"><span aria-hidden="true">📦</span>Carica</button>
             </div>
@@ -2035,6 +2046,7 @@ class Component extends DCLogic {
       try { const v = JSON.parse(localStorage.getItem('sunnycreations_label_cfg') || '{}'); return { ...d, format: v.format || d.format, dx: Number(v.dx) || 0, dy: Number(v.dy) || 0 }; } catch (e) { return d; } })(),
     produceProductQuery: '', produceBlankQuery: '',   // ricerca nei menu di «Produci»
     soldOpen: {},        // schede aperte nel dettaglio venduti di Contabilità (id articolo: true)
+    groupMenu: '', stockFix: '', moveFilter: null,   // Magazzino: menu ⋯ aperto ('p::id' | 'b::nome'), articolo in Correggi inventario, filtro del Registro
     openGroups: {},      // schede aperte nel Magazzino: { 'b::nome vergine' | 'p::id articolo': true } — chiuse di base
     bulkStock: {},      // quantità da applicare a tutte le varianti di un prodotto      // { 'id::size': '3' } — contenuto dei campi "+"
     adminEmail: '',
@@ -2994,14 +3006,18 @@ class Component extends DCLogic {
   ADMIN_AREAS = [
     { id: 'home', label: 'Home', icon: '🏠', tabs: [] },
     { id: 'ordini', label: 'Ordini', icon: '🧾', tabs: ['ordini', 'richieste', 'banco'] },
-    { id: 'magazzino', label: 'Magazzino', icon: '📦', tabs: ['magazzino', 'etichette'] },
+    { id: 'magazzino', label: 'Magazzino', icon: '📦', tabs: ['magazzino', 'vergini', 'registro', 'etichette'] },   // 'magazzino' = Finiti
     { id: 'conti', label: 'Conti', icon: '€', tabs: ['contabilita', 'produzione'] },
     { id: 'altro', label: 'Altro', icon: '⋯', tabs: ['prodotti', 'impostazioni', 'guida'] },
   ];
   goArea(area, tab, patch) {
     const a = this.ADMIN_AREAS.find(x => x.id === area) || this.ADMIN_AREAS[0];
     const t = tab || this.state.lastTab[a.id] || a.tabs[0] || this.state.adminTab;
-    this.setState(s => ({ ...(patch || {}), adminArea: a.id, adminTab: t,
+    // il filtro del Registro e i menu ⋯ valgono finché resti nella stessa scheda
+    // Finiti e Vergini condividono ricerca e filtro: passando dall'uno all'altro si ripartono puliti
+    const fresh = t !== this.state.adminTab && (t === 'magazzino' || t === 'vergini')
+      ? { stockSearch: '', stockOnly: this.state.stockOnly === 'owed' && t === 'vergini' ? '*' : this.state.stockOnly } : {};
+    this.setState(s => ({ moveFilter: null, groupMenu: '', stockFix: '', ...fresh, ...(patch || {}), adminArea: a.id, adminTab: t,
       lastTab: a.tabs.length ? { ...s.lastTab, [a.id]: t } : s.lastTab }));
   }
 
@@ -3685,12 +3701,12 @@ class Component extends DCLogic {
     // I valori si calcolano tutti da una fotografia dello stato di adesso:
     // leggendoli dentro al ciclo si rischia di sommare su numeri già cambiati.
     const obiettivi = varianti.map(v => {
-      if (modo === 'imposta') return { size: v, qty: valore };
+      if (modo === 'imposta') return this.stockOf(id, v) < 0 ? null : { size: v, qty: valore };   // i negativi sono pezzi ordinati: mai riscritti
       const attuale = this.stockOf(id, v);
       return { size: v, qty: (attuale === Infinity ? 0 : attuale) + valore };
     });
     for (let i = 0; i < obiettivi.length; i++) {
-      await this.setStock(id, obiettivi[i].size, obiettivi[i].qty);
+      if (obiettivi[i]) await this.setStock(id, obiettivi[i].size, obiettivi[i].qty);
     }
     this.setState(st => ({ bulkStock: { ...st.bulkStock, [id]: '' } }));
   }
@@ -3798,8 +3814,9 @@ class Component extends DCLogic {
   }
   stockFilteredBlanks() {
     const only = this.state.stockOnly;
+    const rows = n => this.state.blanks.filter(b => b.name === n);
     return this.blankNames().filter(n => this.stockMatches(n) &&
-      (only === '*' || (only === 'out' && this.state.blanks.some(b => b.name === n && b.qty <= 0))));
+      (only === '*' || (only === 'avail' && rows(n).some(b => b.qty > 0)) || (only === 'out' && rows(n).some(b => b.qty <= 0))));
   }
   blankSizesOf(name) { return this.state.blanks.filter(b => b.name === name).map(b => b.size); }
   setBlankIn(key, v) { this.setState(s => ({ blankIn: { ...s.blankIn, [key]: v } })); }
@@ -3886,6 +3903,26 @@ class Component extends DCLogic {
   // ── Finestre guidate ──────────────────────────────────────────────────
   // Un passo alla volta: pick (articolo o vergine) → size → qty; Produci chiede anche il vergine.
   // Le funzioni sheetAfter* sono pure: più passi nello stesso tocco non leggono uno stato vecchio.
+  // Magazzino a righe: − e + aprono la finestra guidata già compilata (ogni movimento va nel registro)
+  rowMinus(kind, key, size) {
+    this.openSheet('scrap', kind === 'b' ? { target: 'vergini', blank: key, blankSize: size, step: 'qty' } : { target: 'finiti', product: key, size, step: 'qty' });
+  }
+  rowPlus(kind, key, size) {
+    if (kind === 'b') return this.openSheet('load', { target: 'vergini', blank: key, blankSize: size, step: 'qty' });
+    this.openSheet('add', { product: key, size, step: 'choose' });
+  }
+  async addToAllSizes(id) {
+    const p = this.getProduct(id);
+    if (!p) return;
+    const v = window.prompt(`Quanti pezzi aggiungere a ogni taglia di «${p.name}»?`, '1');
+    const q = Math.floor(Number(v) || 0);
+    if (v === null || q <= 0) return;
+    this.setState({ groupMenu: '' });
+    for (const size of (p.sizes && p.sizes.length ? p.sizes : [''])) {
+      if (!(await this.stockRpc('add_stock', { p_id: id, p_size: size, p_delta: q }, `Aggiunti ${q} pezzi a ogni taglia di «${p.name}».`))) return;
+    }
+  }
+  showMovesOf(filter) { this.goArea('magazzino', 'registro', { moveFilter: filter }); }
   openSheet(kind, patch) {
     const base = { kind, target: kind === 'produce' ? 'finiti' : 'finiti', step: kind === 'scan' ? 'code' : 'pick',
       product: '', size: '', blank: '', blankSize: '', qty: 1, query: '', note: '', code: '' };
@@ -3996,7 +4033,11 @@ class Component extends DCLogic {
   }
   sheetScanChoice(what) {
     const sh = this.state.sheet, p = sh && this.getCatalog().find(x => x.id === sh.product);
-    if (!p) return;
+    if (!sh) return;
+    if (!p) {   // dal pulsante fisso: articolo ancora da scegliere
+      if (what !== 'vendi') this.openSheet(what === 'produci' ? 'produce' : 'load', { target: 'finiti' });
+      return;
+    }
     if (what === 'vendi') {
       this.setState(s => ({ sheet: null, counter: { ...s.counter, lines: this.counterAddScan(s.counter.lines, sh.product, sh.size) },
         scanMsg: { ...s.scanMsg, banco: '+1 ' + p.name + (sh.size ? ' ' + sh.size : '') } }));
@@ -4009,13 +4050,13 @@ class Component extends DCLogic {
     const sh = this.state.sheet;
     if (!sh) return { sheetOpen: false };
     const v = sh.target === 'vergini' && sh.kind !== 'produce', prod = this.getCatalog().find(x => x.id === sh.product);
-    const KIND = { produce: 'Produci', load: 'Carica pezzi', scrap: 'Scarta pezzi', scan: 'Scansiona' }[sh.kind];
+    const KIND = { produce: 'Produci', load: 'Carica pezzi', scrap: 'Scarta pezzi', scan: 'Scansiona', add: 'Aggiungi pezzi' }[sh.kind];
     const STEP = { pick: v ? 'scegli il capo vergine' : "scegli l'articolo", size: v ? 'taglia del vergine' : 'taglia · pronti adesso', blank: 'da quale vergine', bsize: 'taglia del vergine', qty: 'quanti pezzi', code: 'leggi l\'etichetta', choose: 'cosa vuoi fare' }[sh.step];
     const pickBlanks = sh.step === 'blank' || (sh.step === 'pick' && v);
     const sizes = sh.step === 'bsize' ? this.blankSizesOf(sh.blank) : this.sheetSizesOf(sh);
     const bq = (name, z) => (this.state.blanks.find(b => b.name === name && b.size === z) || {}).qty || 0;
     const on = { background: 'var(--color-accent)', color: 'var(--color-bg)' }, off = { background: 'transparent', color: 'var(--color-text)' };
-    const prev = { size: 'pick', blank: (prod && this.sheetSizesOf(sh).length > 1) ? 'size' : 'pick', bsize: 'blank', qty: sh.kind === 'produce' ? 'blank' : (this.sheetSizesOf(sh).length > 1 ? 'size' : 'pick'), choose: 'code' }[sh.step];
+    const prev = { size: 'pick', blank: (prod && this.sheetSizesOf(sh).length > 1) ? 'size' : 'pick', bsize: 'blank', qty: sh.kind === 'produce' ? 'blank' : (this.sheetSizesOf(sh).length > 1 ? 'size' : 'pick'), choose: sh.kind === 'scan' ? 'code' : '' }[sh.step];
     return {
       sheetOpen: true, sheetBusy: this.state.sheetBusy, sheetMsg: this.state.sheetMsg,
       sheetTitle: KIND + ' · ' + STEP,
@@ -4049,8 +4090,9 @@ class Component extends DCLogic {
       sheetSubmit: () => this.sheetSubmit(),
       sheetIsCode: sh.step === 'code', sheetCode: sh.code || '', onSheetCode: (e) => this.sheetScan(e.target.value),
       sheetCamera: () => this.openCamera('home'),
-      sheetIsChoose: sh.step === 'choose',
-      sheetChooseInfo: prod ? (sh.size ? 'Taglia ' + sh.size + ' · ' : '') + 'pronti ' + (this.state.stock[prod.id] ? this.stockOf(prod.id, sh.size) : '—') : '',
+      sheetIsChoose: sh.step === 'choose', sheetShowVendi: sh.kind === 'scan',
+      sheetChooseInfo: prod ? (sh.size ? 'Taglia ' + sh.size + ' · ' : '') + (this.state.stock[prod.id] ? 'pronti ' + this.stockOf(prod.id, sh.size)
+        : 'sempre disponibile. Da ora conta i pezzi: le altre taglie risulteranno esaurite finché non le carichi.') : 'Produci dai vergini o carica pezzi già pronti?',
       sheetVendi: () => this.sheetScanChoice('vendi'), sheetProduci: () => this.sheetScanChoice('produci'), sheetCarica: () => this.sheetScanChoice('carica'),
       sheetBackLabel: prev ? 'Indietro' : 'Chiudi',
       sheetBack: () => (prev ? this.setState({ sheet: { ...sh, step: prev }, sheetMsg: '' }) : this.closeSheet()),
@@ -5255,7 +5297,7 @@ class Component extends DCLogic {
           dashSell: () => this.dashJump('ordini', 'banco'),
           dashProduce: () => this.openSheet('produce'),
           dashLoad: () => this.openSheet('load'),
-          dashGoBlanks: () => this.dashJump('magazzino', 'magazzino', { ...clean, stockOnly: '*' }, 'vergini'),
+          dashGoBlanks: () => this.goArea('magazzino', 'vergini', { ...clean, stockOnly: '*' }),
           dashScan: () => this.openSheet('scan'),
           dashNewInquiries: d.newInquiries, dashNewInquiriesStyle: red(d.newInquiries), dashGoInquiries: () => this.goArea('ordini', 'richieste'),
           dashToPay: d.toPay, dashToPayStyle: red(d.toPay), dashGoToPay: () => this.goArea('ordini', 'ordini', { orderFilter: 'pending', orderSource: 'online' }),
@@ -5274,7 +5316,7 @@ class Component extends DCLogic {
       hasAreaTabs: this.state.adminArea !== 'home',
       areaTabs: (() => {
         const nNew = this.state.inquiries.filter(q => q.status === 'new').length;
-        const LABELS = { ordini: 'Ordini', richieste: 'Richieste' + (nNew ? ' (' + nNew + ')' : ''), banco: 'Banco', magazzino: 'Magazzino', etichette: 'Etichette',
+        const LABELS = { ordini: 'Ordini', richieste: 'Richieste' + (nNew ? ' (' + nNew + ')' : ''), banco: 'Banco', magazzino: 'Finiti', vergini: 'Vergini', registro: 'Registro', etichette: 'Etichette',
           contabilita: 'Contabilità', produzione: 'Produzione', prodotti: 'Prodotti', impostazioni: 'Impostazioni', guida: 'Guida' };
         return ((this.ADMIN_AREAS.find(a => a.id === this.state.adminArea) || {}).tabs || []).map(id => ({
           label: LABELS[id], select: () => this.goArea(this.state.adminArea, id),
@@ -5289,6 +5331,14 @@ class Component extends DCLogic {
       isTabRichieste: this.state.adminArea !== 'home' && this.state.adminTab === 'richieste',
       isTabMagazzino: this.state.adminArea !== 'home' && this.state.adminTab === 'magazzino',
       isTabEtichette: this.state.adminArea !== 'home' && this.state.adminTab === 'etichette',
+      isTabVergini: this.state.adminArea !== 'home' && this.state.adminTab === 'vergini',
+      isTabRegistro: this.state.adminArea !== 'home' && this.state.adminTab === 'registro',
+      fabFiniti: () => this.openSheet('add', { step: 'choose' }),
+      noBlankResults: this.state.blanks.length > 0 && !this.stockFilteredBlanks().length,
+      fabVergini: () => this.openSheet('load', { target: 'vergini' }),
+      blankOnlyTabs: [['*', 'Tutti'], ['avail', 'Disponibili'], ['out', 'Esauriti']].map(([key, label]) => ({
+        label, select: () => this.setState({ stockOnly: key }),
+        style: this.state.stockOnly === key ? { background: 'var(--color-accent)', color: 'var(--color-bg)' } : { background: 'transparent', color: 'var(--color-text)' } })),
       isTabBanco: this.state.adminArea !== 'home' && this.state.adminTab === 'banco',
       isTabProduzione: this.state.adminArea !== 'home' && this.state.adminTab === 'produzione',
       isTabProdotti: this.state.adminArea !== 'home' && this.state.adminTab === 'prodotti',
@@ -5400,6 +5450,16 @@ class Component extends DCLogic {
           })(),
           variantName: this.variantLabel(p.id),
           unlimited: !known,
+          total: known ? sizes.reduce((a, z) => a + Math.max(0, this.stockOf(p.id, z)), 0) + ' pz' : 'sempre disponibile',
+          menuOpen: this.state.groupMenu === 'p::' + p.id,
+          toggleMenu: () => this.setState(s => ({ groupMenu: s.groupMenu === 'p::' + p.id ? '' : 'p::' + p.id })),
+          addToAll: () => this.addToAllSizes(p.id),
+          labels: () => this.goArea('magazzino', 'etichette', { stockSearch: p.name }),
+          moves: () => this.showMovesOf({ product: p.id, label: p.name }),
+          edit: () => { this.goArea('altro', 'prodotti'); this.openProductForm(p); },   // il modulo vive nella scheda Prodotti
+          fix: () => this.setState({ groupMenu: '', stockFix: p.id }),
+          fixing: this.state.stockFix === p.id,
+          fixDone: () => this.setState({ stockFix: '' }),
           bulkValue: this.state.bulkStock[p.id] === undefined ? '' : this.state.bulkStock[p.id],
           onBulk: (e) => this.setBulkStock(p.id, e.target.value),
           setAll: () => this.applyBulkStock(p.id, 'imposta'),
@@ -5408,7 +5468,15 @@ class Component extends DCLogic {
             const qty = known ? this.stockOf(p.id, size) : 0;
             return {
               sizeLabel: size || 'Unica',
-              qty,
+              qty: known ? qty : '—',
+              qtyStyle: known && qty <= 0 ? 'color:var(--color-brand-red);' : '',
+              sub: !known ? '' : qty < 0 ? `${-qty} da produrre per ordini` : (this.scanCode(p.id, size) || ''),
+              showMinus: known && qty > 0,
+              minus: () => this.rowMinus('p', p.id, size),
+              plus: () => this.rowPlus('p', p.id, size),
+              canFix: known ? qty >= 0 : true,
+              showQty: !(this.state.stockFix === p.id && (known ? qty >= 0 : true)),   // in Correggi il numero sta già nel campo
+              fixValue: known ? qty : '',
               statusLabel: qty < 0 ? `esaurito · ${-qty} da produrre per ordini già ricevuti` : (qty === 0 ? 'esaurito' : (qty <= 2 ? 'sotto scorta' : '')),
               statusStyle: qty <= 2 ? 'color:var(--color-brand-red);' : '',
               onQty: (e) => this.setStock(p.id, size, e.target.value),
@@ -5432,7 +5500,11 @@ class Component extends DCLogic {
         toggle: () => this.toggleGroup('b::' + name),
         rename: () => this.renameBlank(name),
         addSize: () => this.addBlankSize(name),
-        remove: () => this.deleteBlank(name, null),
+        remove: () => { this.setState({ groupMenu: '' }); this.deleteBlank(name, null); },
+        menuOpen: this.state.groupMenu === 'b::' + name,
+        toggleMenu: () => this.setState(s => ({ groupMenu: s.groupMenu === 'b::' + name ? '' : 'b::' + name })),
+        moves: () => this.showMovesOf({ blank: name, label: name }),
+        total: this.state.blanks.filter(b => b.name === name).reduce((a, b) => a + b.qty, 0) + ' pz',
         summary: (() => { const r = this.state.blanks.filter(b => b.name === name); const t = r.reduce((a, b) => a + b.qty, 0);
           return t + ' pezzi' + (r.length > 1 ? ' · ' + r.length + ' taglie' : ''); })(),
         rows: this.state.blanks.filter(b => b.name === name).map(b => {
@@ -5441,6 +5513,9 @@ class Component extends DCLogic {
             sizeLabel: b.size || 'Unica',
             qty: b.qty,
             qtyStyle: b.qty <= 2 ? 'color:var(--color-brand-red);' : '',
+            showMinus: b.qty > 0,
+            minus: () => this.rowMinus('b', name, b.size),
+            plus: () => this.rowPlus('b', name, b.size),
             loadValue: this.state.blankIn[ck] || '',
             onLoadIn: (e) => this.setBlankIn(ck, e.target.value),
             load: () => this.loadBlank(name, b.size),
@@ -5550,7 +5625,11 @@ class Component extends DCLogic {
       sellCard: () => this.doCounterSale('elettronico'),
       hasMoves: this.state.moves.length > 0,
       noMoves: this.state.moves.length === 0,
-      moveRows: this.state.moves.map(m => {
+      // shortcut: filtra solo gli ultimi 50 movimenti caricati; se servono più vecchi, filtrare nella query
+      moveFilterLabel: this.state.moveFilter ? this.state.moveFilter.label : '',
+      clearMoveFilter: () => this.setState({ moveFilter: null }),
+      moveRows: this.state.moves.filter(m => { const f = this.state.moveFilter;
+        return !f || (f.product ? m.product_id === f.product : m.blank === f.blank); }).map(m => {
         const prod = this.getCatalog().find(x => x.id === m.product_id);
         const pName = (prod ? prod.name : (m.product_id || '')) + (m.size ? ' ' + m.size : '');
         const bName = (m.blank || '') + (m.blank_size ? ' ' + m.blank_size : '');
